@@ -601,7 +601,15 @@ void TerminalPane::connectToHosts(const QList<ConnectionTarget> &connectionPlan)
         emit rootConnectionFailed(target, message);
         if (m_reconnectCycleActive) {
             scheduleAutomaticReconnect(target, sessionGeneration);
+            return;
         }
+        QTimer::singleShot(0, this, [this, target, sessionGeneration]() {
+            if (sessionGeneration == m_sessionGeneration
+                && !m_remoteSessionEstablished) {
+                // 错误文本已在上面写入终端，提示只补按键说明，允许用户按 r 重试或按 x 关闭。
+                beginManualRecovery(target, QString());
+            }
+        });
     });
     connect(m_sessionStack,
             &SshSessionStack::legacyHmacRequired,
@@ -637,6 +645,12 @@ void TerminalPane::connectToHosts(const QList<ConnectionTarget> &connectionPlan)
                 (QStringLiteral("\r\n") + message + QStringLiteral("\r\n")).toUtf8());
             emit statusMessage(message);
             emit rootConnectionFailed(target, message);
+            QTimer::singleShot(0, this, [this, target, sessionGeneration]() {
+                if (sessionGeneration == m_sessionGeneration
+                    && !m_remoteSessionEstablished) {
+                    beginManualRecovery(target, QString());
+                }
+            });
         }
     });
     connect(m_sessionStack,

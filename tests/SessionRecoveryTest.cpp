@@ -27,6 +27,7 @@ private slots:
     void closeKeyRequestsTabClose();
     void otherKeysKeepThePrompt();
     void reconnectKeyWithoutTargetKeepsThePrompt();
+    void connectionFailureOffersManualRecoveryAndAllowsRetry();
     /**
      * @brief 终端顶部的连接路径：主机链写在最终目标后的括号里，终端内的 SSH 跳转用
      * 向右箭头接在后面。
@@ -181,6 +182,7 @@ void SessionRecoveryTest::promptOffersManualChoiceInsteadOfLocalShell()
 void SessionRecoveryTest::closeKeyRequestsTabClose()
 {
     TerminalPane pane;
+    pane.resize(800, 400);
     pane.show();
     QVERIFY(QTest::qWaitForWindowExposed(&pane));
     pane.beginManualRecovery(sampleTarget(), QStringLiteral("The SSH connection was interrupted by a network error"));
@@ -202,6 +204,7 @@ void SessionRecoveryTest::closeKeyRequestsTabClose()
 void SessionRecoveryTest::otherKeysKeepThePrompt()
 {
     TerminalPane pane;
+    pane.resize(800, 400);
     pane.show();
     QVERIFY(QTest::qWaitForWindowExposed(&pane));
     pane.beginManualRecovery(sampleTarget(), QStringLiteral("The SSH connection was interrupted by a network error"));
@@ -221,6 +224,7 @@ void SessionRecoveryTest::otherKeysKeepThePrompt()
 void SessionRecoveryTest::reconnectKeyWithoutTargetKeepsThePrompt()
 {
     TerminalPane pane;
+    pane.resize(800, 400);
     pane.show();
     QVERIFY(QTest::qWaitForWindowExposed(&pane));
     // 目标无效意味着没有任何可复用的连接计划：这是"面板刚建好就被要求恢复"的退化情形，
@@ -234,6 +238,43 @@ void SessionRecoveryTest::reconnectKeyWithoutTargetKeepsThePrompt()
     QVERIFY2(pane.isAwaitingManualRecovery(), "无法重连时必须继续停在提示上");
     QVERIFY2(pane.terminalPlainText().contains(QStringLiteral("No server to reconnect to")),
              "按键必须有可见反馈，否则用户会以为终端已经卡死");
+}
+
+void SessionRecoveryTest::connectionFailureOffersManualRecoveryAndAllowsRetry()
+{
+    TerminalPane pane;
+    pane.resize(800, 400);
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+
+    ConnectionTarget target = sampleTarget();
+    target.host = QStringLiteral("127.0.0.1");
+    target.port = 1;
+
+    QSignalSpy failedSpy(&pane, &TerminalPane::rootConnectionFailed);
+    pane.connectToHost(target);
+
+    QVERIFY2(QTest::qWaitFor([&]() {
+                 return failedSpy.count() >= 1 && pane.isAwaitingManualRecovery();
+             },
+             10000),
+             "初次连接失败后必须进入手动恢复提示");
+    const QString initialScreen = pane.terminalPlainText().simplified();
+    QVERIFY2(initialScreen.contains(QStringLiteral("Press r to reconnect")), qPrintable(initialScreen));
+    QVERIFY2(initialScreen.contains(QStringLiteral("press x to close this tab")), qPrintable(initialScreen));
+
+    auto *view = pane.findChild<TerminalView *>();
+    QVERIFY(view != nullptr);
+    QTest::keyClick(view, Qt::Key_R);
+
+    QVERIFY2(QTest::qWaitFor([&]() {
+                 return failedSpy.count() >= 2 && pane.isAwaitingManualRecovery();
+             },
+             10000),
+             "手动重连再次失败后仍必须停留在手动恢复提示，允许继续按 r 重试");
+    const QString retryScreen = pane.terminalPlainText().simplified();
+    QVERIFY(retryScreen.contains(QStringLiteral("Reconnecting manually")));
+    QVERIFY(retryScreen.contains(QStringLiteral("Press r to reconnect")));
 }
 
 QTEST_MAIN(SessionRecoveryTest)
