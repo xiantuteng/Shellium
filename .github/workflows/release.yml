@@ -515,3 +515,30 @@ jobs:
             --generate-notes \
             --draft \
             ./*
+
+      # 仅本次明确要求公开的版本自动发布，后续标签继续保留默认草稿流程。
+      # 从 GitHub 重新读取附件清单，防止上传不完整时将缺包的版本推送给自动更新用户。
+      - name: Verify uploaded assets and publish Shellium 0.5.0
+        if: github.ref == 'refs/tags/v0.5.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 按发布平台逐项列出应有文件，不能仅比较总数，否则不同架构的缺包可能被忽略。
+          printf '%s\n' SHA256SUMS.txt \
+            Shellium-0.5.0-linux-{aarch64,x86_64}.{AppImage,deb,rpm,flatpak} \
+            Shellium-0.5.0-macos-{arm64,x86_64}-adhoc.dmg \
+            Shellium-0.5.0-setup-{arm64,x64}.exe \
+            Shellium-0.5.0-{win-arm64,win64}.zip | sort > expected.txt
+          # 只接受上传完成且非空的附件。清单不同则停止，保留草稿供检查。
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name' | sort > uploaded.txt
+          diff -u expected.txt uploaded.txt
+          # 上传和校验都成功后才将此稳定版本标为最新，提供面向用户的英文更新说明。
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest \
+            --notes "## What's new in Shellium 0.5.0
+          - Choose your language, theme, font and default local shell on first launch.
+          - Open a new tab to reconnect to a recent SSH host, choose a jump host or launch a local shell.
+          - Detect Windows PowerShell, PowerShell Core, WSL distributions, Git Bash, Cygwin, MSYS2, Cmder and CMD.
+          - Customize the recent connections list and remove entries without deleting saved hosts.
+          - Enjoy theme-aware tooltips and updated translations."
