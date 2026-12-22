@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>Мова інтерфейсу</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>Мова відображення</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>Тема застосунку</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>Стежити за системою</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Світла</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Темна</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>Оформлення інтерфейсу</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Термінал</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Моноширинний шрифт</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Розмір шрифту</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>Локальний термінал за замовчуванням</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>Ласкаво просимо до Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>Налаштуйте робочий простір</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>Виберіть мову, вигляд і локальний термінал, який запускатиметься за замовчуванням. Пізніше це можна змінити в налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>Пропустити поки що</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продовжити</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Виявлення локальних терміналів…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>Не вдалося зберегти налаштування першого запуску: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">Не вдалося перевірити оновлення: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">Натисніть + у рядку заголовка, щоб відкрити нову вкладку термінала, або підключіться до сервера зі списку хостів ліворуч.</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">Не вдалося перейти на вибрану мову; перевірте, що мовний пакет повний</translation>
     </message>
@@ -2088,6 +2159,18 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">Вибрана ціль закрита або ще не підключена</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>Не вдалося прочитати стан першого запуску: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>Не вдалося зберегти стан першого запуску: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>Не вдалося зберегти локальний термінал за замовчуванням: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>Щільність бічної панелі</translation>
     </message>
@@ -2388,31 +2471,28 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">Зупинено</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">Локально %1
-← Віддалено %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">Локально %1
-→ Віддалено (за запитом SOCKS)</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">Локально %1
-→ Віддалено %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ To avoid overwriting existing credentials, Shellium does not create a new vault 
         <translation>%1 перейти · Enter перейти до вибраної · Esc закрити</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 виконати · Enter виконати вибране · Tab усі хости/поточний хост · Esc закрити</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>Кількість нещодавніх з’єднань</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>Початкова сторінка</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">Налаштування</translation>
     </message>
@@ -4233,6 +4329,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
         <translation type="unfinished">Розмір шрифту</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>Локальний термінал за замовчуванням</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>Використовується під час відкриття нової вкладки локального термінала. Якщо програму пізніше буде видалено, Shellium перейде до наступної доступної оболонки.</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">Висота рядка</translation>
     </message>
@@ -4311,6 +4415,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">Після введення принаймні двох символів підказки автоматично показуються з історії команд поточного хоста; за замовчуванням вимкнено.</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">Не вдалося розблокувати сховище: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>Вилучити з нещодавніх з’єднань</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Початок</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>Повторно підключіться до нещодавнього хоста, запустіть виявлений локальний термінал або створіть нове з'єднання.</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>Нове з'єднання</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>Нещодавні підключення</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>Поки немає нещодавніх з'єднань. Підключіться до збереженого хоста, і він з'явиться тут.</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>Локальні термінали</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Виявлення локальних терміналів…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>Локальні термінали не виявлено.</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>За замовчуванням</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>Зробити локальним терміналом за замовчуванням</translation>
     </message>
 </context>
 <context>

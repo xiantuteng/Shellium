@@ -257,6 +257,12 @@ public:
                                                                   bool *ok = nullptr,
                                                                   QString *errorMessage = nullptr) const;
 
+    /** @brief 按成功连接时间返回最多 limit 条不同的主机摘要，失败返回空列表并写入 errorMessage。 */
+    QList<HostRecord> welcomeHosts(int limit, QString *errorMessage) const;
+
+    /** @brief 隐藏 hostId 的已有历史，保留主机与审计数据。写入失败返回 false 并填充 errorMessage。 */
+    bool dismissWelcomeHost(const QString &hostId, QString *errorMessage);
+
     // ---------------------------------------------------------------- 命令历史
 
     /** @brief 追加一条命令记录，返回自增 id。 */

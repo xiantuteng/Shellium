@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>인터페이스 언어</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>표시 언어</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>앱 테마</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>시스템 따르기</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>라이트</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>다크</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>인터페이스 모양</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>터미널</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>고정폭 글꼴</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>글꼴 크기</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>기본 로컬 터미널</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>Shellium에 오신 것을 환영합니다</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>작업 공간 설정</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>언어, 모양, 기본으로 시작할 로컬 터미널을 선택하세요. 나중에 설정에서 변경할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>나중에 하기</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>로컬 터미널을 검색하는 중…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>첫 실행 설정을 저장하지 못했습니다: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">업데이트를 확인할 수 없습니다: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">제목 표시줄의 +를 눌러 새 터미널 탭을 열거나 왼쪽 호스트 목록에서 서버에 연결하세요.</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">선택한 언어로 전환할 수 없습니다. 언어 팩이 완전한지 확인하세요</translation>
     </message>
@@ -2088,6 +2159,18 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">선택한 대상이 닫혔거나 아직 연결되지 않았습니다</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>첫 실행 상태를 읽을 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>첫 실행 상태를 저장할 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>기본 로컬 터미널을 저장할 수 없습니다: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>사이드바 표시 밀도</translation>
     </message>
@@ -2388,31 +2471,28 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">중지됨</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">로컬 %1
-← 원격 %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">로컬 %1
-→ 원격(SOCKS 요청 시)</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">로컬 %1
-→ 원격 %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ To avoid overwriting existing credentials, Shellium does not create a new vault 
         <translation>%1 전환 · Enter 선택 항목으로 전환 · Esc 닫기</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 실행 · Enter 선택 항목 실행 · Tab 모든 호스트/현재 호스트 전환 · Esc 닫기</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>최근 연결 수</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>시작 페이지</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">설정</translation>
     </message>
@@ -4233,6 +4329,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
         <translation type="unfinished">글꼴 크기</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>기본 로컬 터미널</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>새 로컬 터미널 탭을 열 때 사용됩니다. 나중에 해당 프로그램이 제거되면 Shellium이 다음으로 사용 가능한 셸로 전환합니다.</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">줄 높이</translation>
     </message>
@@ -4311,6 +4415,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">두 자 이상 입력하면 현재 호스트의 명령 기록에서 제안이 자동으로 표시됩니다. 기본적으로 비활성화되어 있습니다.</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">보관소 잠금을 해제할 수 없습니다: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>최근 연결에서 제거</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>시작</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>최근 호스트에 다시 연결하거나, 검색된 로컬 터미널을 시작하거나, 새 연결을 만드세요.</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>새 연결</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>최근 연결</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>아직 최근 연결이 없습니다. 저장된 호스트에 연결하면 여기에 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>로컬 터미널</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>로컬 터미널을 검색하는 중…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>검색된 로컬 터미널이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>기본 로컬 터미널로 설정</translation>
     </message>
 </context>
 <context>

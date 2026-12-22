@@ -245,6 +245,13 @@ TerminalPane::TerminalPane(QWidget *parent)
 
 void TerminalPane::openLocalShell(const QString &shellPath)
 {
+    LocalShellProfile fallback;
+    fallback.program = shellPath;
+    openLocalShell(fallback);
+}
+
+void TerminalPane::openLocalShell(const LocalShellProfile &profile)
+{
     // 用户主动打开本地终端或重连次数耗尽都终止恢复周期；递增令牌可让尚在事件队列中的
     // 旧重连 lambda 只退出而不覆盖新本地 Shell。
     m_reconnectCycleActive = false;
@@ -268,7 +275,12 @@ void TerminalPane::openLocalShell(const QString &shellPath)
     m_headerLabel->setText(tr("Starting local terminal…"));
     m_terminalView->appendTerminalOutput(tr("Starting local terminal…\r\n").toUtf8());
 
-    m_localWorker = new LocalShellWorker(shellPath, this);
+    if (profile.isValid()) {
+        m_localWorker = new LocalShellWorker(profile, this);
+    } else {
+        // 无效档案或旧调用点传入的空路径都走平台默认解析，避免欢迎页探测失败后无法开终端。
+        m_localWorker = new LocalShellWorker(profile.program, this);
+    }
     connect(m_localWorker,
             &LocalShellWorker::outputReady,
             this,

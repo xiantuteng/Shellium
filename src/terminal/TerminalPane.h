@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/ConnectionTarget.h"
+#include "terminal/LocalShellProfile.h"
 #include "terminal/TerminalEchoFilter.h"
 
 #include <QColor>
@@ -81,6 +82,14 @@ public:
      * @param shellPath 可选显式程序路径；为空时 Windows 选择 PowerShell/cmd，POSIX 选择用户的登录 Shell。
      */
     void openLocalShell(const QString &shellPath = {});
+
+    /**
+     * @brief 按探测档案启动内嵌本地终端。
+     * @param profile 含程序、参数和环境的档案；无效时回退到平台默认 Shell。
+     *
+     * 启动仍走 LocalShellWorker 的 ConPTY / forkpty，不会另开 mintty 或 Cmder 窗口。
+     */
+    void openLocalShell(const LocalShellProfile &profile);
 
     /** @brief 返回该面板中已识别的外层到内层服务器链。 */
     [[nodiscard]] QList<ConnectionTarget> targets() const;

@@ -121,6 +121,13 @@ private:
     /** @brief 用推荐编程字体 + 本机全部等宽字体填充字体下拉框。 */
     void populateFontCombo();
 
+    /**
+     * @brief 用当前探测到的本地终端填充默认 Shell 下拉框。
+     *
+     * 在 GUI 线程调用，因此关闭 wsl.exe 进程查询，只使用注册表回退，避免设置窗口卡住。
+     */
+    void populateLocalShellCombo();
+
     /** @brief 构建“外观”页：应用主题、终端配色色板与实时预览。 */
     QWidget *buildAppearancePage();
 
@@ -210,6 +217,10 @@ private:
     /** @brief 过滤结果为空时显示的提示，避免只留下一块空白区域。 */
     QLabel *m_colorSchemeEmptyLabel = nullptr;
     QComboBox *m_fontCombo = nullptr;
+    /** @brief 默认本地终端下拉；currentData 存 LocalShellCatalog 稳定 id。 */
+    QComboBox *m_localShellCombo = nullptr;
+    /** 最近连接展示数量，随终端页其他选项即时保存。 */
+    QSpinBox *m_recentLimitSpin = nullptr;
     QSpinBox *m_fontSizeSpin = nullptr;
     QSpinBox *m_lineHeightSpin = nullptr;
     QDoubleSpinBox *m_letterSpacingSpin = nullptr;

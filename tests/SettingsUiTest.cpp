@@ -304,7 +304,8 @@ void SettingsUiTest::settingsWindowIsExposedBeforeHeavyPagesAreBuilt()
     // 外壳已经有导航，但配色搜索框和字体列表属于重页面，这时还不能存在。
     QVERIFY(dialog.findChild<QLineEdit *>(QStringLiteral("colorSchemeFilter")) == nullptr);
     const QList<QComboBox *> combos = dialog.findChildren<QComboBox *>();
-    QCOMPARE(combos.size(), 2);
+    // 构造阶段会先停放语言、字体和默认本地终端三个下拉框；终端页尚未构建时它们都必须是空的。
+    QCOMPARE(combos.size(), 3);
     for (QComboBox *combo : combos) {
         QCOMPARE(combo->count(), 0);
     }
@@ -355,6 +356,18 @@ void SettingsUiTest::stepperButtonsDriveSpinValues()
 {
     auto service = makeService();
     SettingsDialog dialog(service.get());
+
+    // 欢迎页展示上限默认为十条，调整后应经设置服务立即持久化。
+    auto *recent = dialog.findChild<QSpinBox *>(QStringLiteral("recentConnectionLimitSpin"));
+    QVERIFY(recent);
+    QCOMPARE(recent->value(), 10);
+    recent->setValue(15);
+    QCOMPARE(service->currentSettings().recentConnectionLimit, 15);
+    // 重新从同一数据库读取，避免误将内存中的即时变更视作已持久化。
+    TerminalSettingsService reloaded(m_database.get());
+    QString loadError;
+    QVERIFY2(reloaded.load(&loadError), qPrintable(loadError));
+    QCOMPARE(reloaded.currentSettings().recentConnectionLimit, 15);
 
     auto *fontSizeSpin = dialog.findChild<QSpinBox *>(QStringLiteral("terminalFontSizeSpin"));
     QVERIFY(fontSizeSpin != nullptr);

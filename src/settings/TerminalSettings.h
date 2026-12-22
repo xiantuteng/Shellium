@@ -133,6 +133,18 @@ struct TerminalSettings {
     /** @brief 等宽字体族；空字符串表示使用 Qt 平台默认等宽字体。 */
     QString fontFamily;
 
+    /**
+     * @brief 默认本地终端档案的稳定 id，例如 "pwsh"、"git-bash" 或 "posix-login"。
+     *
+     * 空字符串表示尚未选择，启动时按平台默认解析。若该 id 对应的程序已被卸载，
+     * LocalShellCatalog::resolveDefault() 会回退到下一可用项，避免每次打开本地终端都失败。
+     * 该值不随界面语言变化，因此不能保存显示名。
+     */
+    QString defaultLocalShellId;
+
+    /** 欢迎页去重后的最近连接数量，限制为 1 至 50，调整数量不影响历史保留。 */
+    int recentConnectionLimit = 10;
+
     /** @brief 字体磅值，持久化和运行时都限制在 6 到 72。 */
     int fontPointSize = 13;
 

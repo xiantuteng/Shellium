@@ -1,5 +1,6 @@
 #include "ui/MacWindowChrome.h"
 
+#include <QGuiApplication>
 #include <QWidget>
 
 #import <AppKit/AppKit.h>
@@ -13,10 +14,18 @@ namespace {
  *
  * QWidget::winId() 在 Qt Cocoa 平台插件中对应 NSView，而不是 NSWindow。所有原生标题栏
  * 操作都走同一处严格判空，可避免窗口首次显示的短暂阶段访问尚未装配完成的 Cocoa 对象。
+ *
+ * 自动化测试会把 QT_QPA_PLATFORM 设为 offscreen。此时 winId() 不是 NSView，若仍按
+ * Cocoa 对象发送 window 消息，进程会在 MainWindow::showEvent 里直接崩溃，欢迎页和
+ * 首启相关的 GUI 用例根本跑不起来。非 cocoa 平台一律返回 nil，让调用方走无原生
+ * 标题栏的回退路径。
  */
 NSWindow *nativeWindowFor(QWidget *window)
 {
     if (window == nullptr || !window->isWindow()) {
+        return nil;
+    }
+    if (QGuiApplication::platformName() != QLatin1String("cocoa")) {
         return nil;
     }
 

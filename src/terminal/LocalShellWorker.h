@@ -1,8 +1,12 @@
 #pragma once
 
+#include "terminal/LocalShellProfile.h"
+
 #include <QByteArray>
+#include <QHash>
 #include <QList>
 #include <QMutex>
+#include <QStringList>
 #include <QThread>
 
 #include <atomic>
@@ -18,8 +22,23 @@ class LocalShellWorker final : public QThread {
     Q_OBJECT
 
 public:
+    /**
+     * @brief 使用可选程序路径构造工作线程。
+     * @param shellPath 显式程序路径；为空时按平台解析默认 Shell。
+     * @param parent Qt 父对象。
+     *
+     * 该入口保持旧调用点不变：参数与环境仍走平台默认（POSIX 登录参数 -l，Windows
+     * PowerShell 追加 -NoLogo）。欢迎页和默认档案启动应改用下面的 LocalShellProfile 构造。
+     */
     explicit LocalShellWorker(QString shellPath = {},
                               QObject *parent = nullptr);
+
+    /**
+     * @brief 按探测得到的本地终端档案启动。
+     * @param profile 含程序、参数和环境覆盖的档案；无效档案回退到平台默认 Shell。
+     * @param parent Qt 父对象。
+     */
+    explicit LocalShellWorker(const LocalShellProfile &profile, QObject *parent = nullptr);
     ~LocalShellWorker() override;
 
     /** @brief 将键盘字节加入待写入 PTY 的线程安全队列。 */
@@ -53,6 +72,25 @@ public:
     [[nodiscard]] static QList<QByteArray> posixLaunchArguments(const QString &shellPath,
                                                                 const QString &homeDirectory,
                                                                 bool insideFlatpak);
+
+    /**
+     * @brief 生成 POSIX 启动参数，允许覆盖 Shell 参数并追加环境变量。
+     * @param shellPath 要启动的 Shell。
+     * @param homeDirectory Shell 的起始目录。
+     * @param insideFlatpak 是否运行在 Flatpak 沙箱内。
+     * @param shellArguments 传给 Shell 的参数；为空时保持历史默认 `-l`。
+     * @param extraEnvironment 追加到 env 前缀中的 KEY=VALUE 覆盖项。
+     * @return 可供 execv 使用的参数列表，首项为实际执行的程序。
+     *
+     * 通过 `/usr/bin/env` 注入环境，避免 fork 之后调用可能持锁的 setenv。Flatpak 路径同样
+     * 把额外环境写成 `--env=`，因为沙箱变量不会自动传到宿主。
+     */
+    [[nodiscard]] static QList<QByteArray> posixLaunchArguments(
+        const QString &shellPath,
+        const QString &homeDirectory,
+        bool insideFlatpak,
+        const QStringList &shellArguments,
+        const QHash<QString, QString> &extraEnvironment);
 
     /**
      * @brief 选出 POSIX 下未显式指定程序时要启动的登录 Shell。
@@ -95,6 +133,10 @@ private:
     [[nodiscard]] bool outputBacklogFull() const;
 
     QString m_shellPath;
+    /** @brief 传给子进程的参数；空列表表示沿用平台默认参数。 */
+    QStringList m_arguments;
+    /** @brief 需要写入子进程环境的覆盖项；空表示完全继承父进程。 */
+    QHash<QString, QString> m_environment;
 
     /**
      * @brief 已 emit 但 GUI 线程尚未消费的字节数。

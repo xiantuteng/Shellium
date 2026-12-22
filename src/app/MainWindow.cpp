@@ -1,6 +1,7 @@
 #include <QActionGroup>
 #include "app/MainWindow.h"
 
+#include "app/FirstRunOnboarding.h"
 #include "ai/AiAssistantWidget.h"
 #include "ai/AiSettingsService.h"
 #include "core/ActivityLog.h"
@@ -12,10 +13,13 @@
 #include "security/Vault.h"
 #include "settings/TerminalSettings.h"
 #include "storage/ApplicationDatabase.h"
+#include "terminal/LocalShellProfile.h"
 #include "terminal/TerminalPane.h"
 #include "terminal/TerminalWorkspace.h"
 #include "terminal/TerminalWorkspaceGroup.h"
 #include "ui/ConnectionDialog.h"
+#include "ui/FirstRunConfigDialog.h"
+#include "ui/WelcomeWorkspaceWidget.h"
 #include "ui/HostManagerWidget.h"
 #include "ui/MacWindowChrome.h"
 #include "ui/SessionTabBar.h"
@@ -26,6 +30,7 @@
 #include "ui/SshKeyManagerDialog.h"
 #include "ui/UiIcons.h"
 #include "ui/SidebarSelection.h"
+#include "ui/ToolTipPolicy.h"
 #include "ui/VaultDialog.h"
 #include "update/UpdateChecker.h"
 #include "update/UpdatePrompt.h"
@@ -1248,17 +1253,18 @@ MainWindow::MainWindow(ApplicationDatabase *database,
     connect(nestedConnectAction, &QAction::triggered,
             this, &MainWindow::connectNestedFromCurrentPane);
     connect(localShellAction, &QAction::triggered, this, [this]() {
-        TerminalWorkspace *workspace = activeWorkspace();
-        TerminalPane *pane = workspace == nullptr ? nullptr : workspace->activePane();
-        if (pane != nullptr) {
-            pane->openLocalShell();
+        // 显式的本地终端快捷键仍直接启动，并复用尚未选择目标的标签。
+        auto *workspace = activeWorkspace();
+        if (!workspace || workspace->property("welcomeTab").toBool()) {
+            workspace = workspaceForLaunch(tr("Local terminal"));
         }
+        openDefaultLocalShell(workspace->activePane());
     });
     connect(newTabAction, &QAction::triggered, this, [this]() {
-        TerminalWorkspace *workspace = createWorkspaceTab(
-            tr("Terminal %1").arg(m_tabs->count() + 1));
-        m_tabs->setCurrentWidget(workspace);
-        workspace->activePane()->openLocalShell();
+        // 标签保留独立的工作区索引，但只显示共享开始页；选择连接前绝不创建子进程。
+        auto *workspace = createWorkspaceTab(tr("New tab"));
+        workspace->setProperty("welcomeTab", true);
+        updateWorkspacePlaceholder();
     });
     connect(closeTabAction, &QAction::triggered, this, [this]() {
         closeWorkspaceTab(m_tabs->currentIndex());
@@ -1389,6 +1395,8 @@ MainWindow::MainWindow(ApplicationDatabase *database,
             this,
             [this](const int index) {
         m_workspace = activeWorkspace();
+        // 欢迎状态绑定页面对象，移动或关闭标签后无需按索引迁移状态。
+        updateWorkspacePlaceholder();
         // 标题栏是 QTabWidget 的镜像；工作区恢复和程序化切换都从这里回写索引，保证标签
         // 高亮始终指向实际接收键盘输入的终端。
         if (m_titleTabBar != nullptr && m_titleTabBar->currentIndex() != index) {
@@ -1428,6 +1436,9 @@ MainWindow::MainWindow(ApplicationDatabase *database,
             &HostManagerWidget::hostsChanged,
             m_portForwardManager,
             &PortForwardManagerWidget::refresh);
+    connect(m_hostManager, &HostManagerWidget::hostsChanged, this, [this]() {
+        refreshWelcomeWorkspace();
+    });
     connect(m_hostManager,
             &HostManagerWidget::newPortForwardRequested,
             this,
@@ -1493,6 +1504,7 @@ MainWindow::MainWindow(ApplicationDatabase *database,
                 }
                 applyConfiguredShortcuts();
                 applyModernAppearance(settings);
+                refreshWelcomeWorkspace();
                 // 凭据保存策略与设置快照使用同一事实来源；实时同步只改变后续保存模式，已有
                 // 凭据仍按各自元数据读取，因此取消设置窗口也能安全恢复原状态。
                 m_credentialVault->setPasswordProtectionEnabled(
@@ -1796,10 +1808,7 @@ void MainWindow::retranslateUi()
     if (m_hostCountLabel != nullptr && m_hostManager != nullptr) {
         m_hostCountLabel->setText(tr("%1 hosts").arg(m_hostManager->hostCount()));
     }
-    if (auto *hint = findChild<QLabel *>(QStringLiteral("WorkspacePlaceholderHint"))) {
-        hint->setText(tr("Press + in the title bar to open a new terminal tab, or connect "
-                         "to a server from the host list on the left."));
-    }
+    refreshWelcomeWorkspace();
 }
 
 void MainWindow::applyLanguageSetting(const QString &storedLanguage)
@@ -2418,6 +2427,38 @@ void MainWindow::applyModernAppearance(const TerminalSettings &settings)
             color: @MUTED@;
             font-size: 13px;
         }
+        QLabel#WelcomeStartTitle,
+        QLabel#WelcomeRecentTitle,
+        QLabel#WelcomeLocalTitle {
+            color: @TEXT@;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        QLabel#WelcomeRecentEmpty,
+        QLabel#WelcomeLocalEmpty {
+            color: @MUTED@;
+            font-size: 13px;
+        }
+        /* 操作行沿用原生按钮的焦点语义，透明边框保证获得焦点时文字不跳动。 */
+        /* 行内操作只占图标位置，悬停和键盘聚焦时才显示底色。 */
+        QToolButton[recentAction="true"] {
+            background: transparent; border: none; padding: 0; min-width: 0; min-height: 0;
+        }
+        QToolButton[recentAction="true"]:hover, QToolButton[recentAction="true"]:focus {
+            background: @SELECTION@; border-radius: 4px;
+        }
+        QWidget#WelcomeContent { background: @SURFACE@; }
+        QPushButton[welcomeAction="true"] {
+            color: @WELCOME_LINK@;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 2px;
+            min-width: 0;
+            min-height: 27px;
+            padding: 0;
+            font-size: 14px;
+        }
+        QPushButton[welcomeAction="true"]:focus { border-color: @WELCOME_LINK@; }
         QFrame#HostSearchBar,
         QFrame#ProductivitySearchBar {
             background: @SURFACE@;
@@ -3255,11 +3296,16 @@ void MainWindow::applyModernAppearance(const TerminalSettings &settings)
             background: @ACCENT@;
             border-radius: 4px;
         }
+        /* 悬停提示的真实渲染由 ToolTipPolicy 的自绘浮窗完成（macOS 原生提示窗口无法可靠
+           去掉矩形底与断裂描边）。此规则只作为未安装策略（如独立对话框测试）时的回退外观，
+           并决定原生标签的内部尺寸；不固定字体或高度，以保留系统缩放和富文本换行。 */
         QToolTip {
             color: @TEXT@;
-            background: @SURFACE@;
+            background-color: @TIP_BACKGROUND@;
             border: 1px solid @BORDER@;
-            padding: 5px;
+            border-radius: 8px;
+            padding: 3px 6px;
+            opacity: 255;
         }
         /* 设置类窗口的分栏版式：左侧导航贴合侧栏底色，右侧内容区用工作区底色托起卡片，
            这样卡片本身的 @SURFACE@ 才能形成清晰的层次，而不是与背景糊成一块。 */
@@ -3375,6 +3421,10 @@ void MainWindow::applyModernAppearance(const TerminalSettings &settings)
     styleSheet.replace(QStringLiteral("@NAV_SELECTION@"), navigationSelectionBackground);
     styleSheet.replace(QStringLiteral("@NAV_HOVER@"), navigationHoverBackground);
     styleSheet.replace(QStringLiteral("@SIDEBAR@"), sidebarBackground);
+    // 只让提示底色保留约 90% 不透明度，文字与边框保持清晰，避免整体窗口透明影响阅读。
+    QColor tipBackground(surfaceBackground);
+    tipBackground.setAlpha(230);
+    styleSheet.replace(QStringLiteral("@TIP_BACKGROUND@"), tipBackground.name(QColor::HexArgb));
     styleSheet.replace(QStringLiteral("@SURFACE@"), surfaceBackground);
     styleSheet.replace(QStringLiteral("@RAISED@"), raisedBackground);
     styleSheet.replace(QStringLiteral("@REMOTE_FILE_HOVER@"), remoteFileHoverBackground);
@@ -3387,6 +3437,8 @@ void MainWindow::applyModernAppearance(const TerminalSettings &settings)
     styleSheet.replace(QStringLiteral("@COMBO_ARROW@"),
                        dark ? QStringLiteral(":/resources/icons/chevron-down-dark.svg")
                             : QStringLiteral(":/resources/icons/chevron-down-light.svg"));
+    // 独立的链接蓝在浅色和深色表面上分别调节亮度，不改变其他页面的品牌强调色。
+    styleSheet.replace(QStringLiteral("@WELCOME_LINK@"), dark ? QStringLiteral("#69baff") : QStringLiteral("#0066bf"));
     styleSheet.replace(QStringLiteral("@ACCENT@"), accentColor);
     styleSheet.replace(QStringLiteral("@DANGER@"), dangerColor);
     styleSheet.replace(QStringLiteral("@DANGER_TINT@"), dangerTintColor);
@@ -3412,6 +3464,10 @@ void MainWindow::applyModernAppearance(const TerminalSettings &settings)
     // 主机链弹窗包含自绘列表委托、固定目标卡片和危险移除动作；追加同源专用片段，使它们
     // 在应用自选主题下与独立测试环境保持一致，而不把这些选择器污染到普通 QListWidget。
     styleSheet += ShelliumUi::hostChainDialogStyleSheet(dark);
+    // 悬停提示由 ToolTipPolicy 的自绘浮窗渲染，不读取 QSS 的 QToolTip 规则；
+    // 这里把同一套主题色推送给它，保证深浅主题切换后提示配色与界面一致。
+    // 底色的约 90% 不透明度由浮窗固定，因此只需传入不含 alpha 的表面色。
+    ToolTipPolicy::setTheme({QColor(textColor), QColor(surfaceBackground), QColor(borderColor)});
     // 顶层 QMenu / QComboBox 弹出层等不是 MainWindow 的子控件，
     // this->setStyleSheet(...) 只对 MainWindow 子树生效，右键菜单等
     // 顶层部件会吃不到这份样式，因此改为通过 qApp 应用到整个应用。
@@ -3543,7 +3599,7 @@ QMenu *MainWindow::createSessionTabMenu(const int index, QWidget *parent)
     connect(newAction, &QAction::triggered, this, [this]() {
         TerminalWorkspace *workspace = createWorkspaceTab(
             tr("Terminal %1").arg(m_tabs->count() + 1));
-        workspace->activePane()->openLocalShell();
+        openDefaultLocalShell(workspace->activePane());
     });
 
     if (index >= 0) {
@@ -3609,6 +3665,13 @@ void MainWindow::duplicateWorkspaceTab(const int index)
     if (sourcePane == nullptr) {
         return;
     }
+    // 欢迎标签没有连接计划，复制时不能按空计划的本地会话处理。
+    if (source->property("welcomeTab").toBool()) {
+        auto *copy = createWorkspaceTab(m_tabs->tabText(index));
+        copy->setProperty("welcomeTab", true);
+        updateWorkspacePlaceholder();
+        return;
+    }
     const QList<ConnectionTarget> connectionPlan = sourcePane->connectionPlan();
 
     TerminalWorkspace *copy = createWorkspaceTab(m_tabs->tabText(index));
@@ -3619,7 +3682,7 @@ void MainWindow::duplicateWorkspaceTab(const int index)
         return;
     }
     if (connectionPlan.isEmpty() || !connectionPlan.constLast().isValid()) {
-        pane->openLocalShell();
+        openDefaultLocalShell(pane);
         return;
     }
 
@@ -3660,6 +3723,11 @@ void MainWindow::mergeTerminalTabs(const int sourceIndex,
         return;
     }
 
+    // 分屏只接收真实终端；空白标签仍可在标题栏中正常排序。
+    if (m_tabs->widget(sourceIndex)->property("welcomeTab").toBool()
+        || m_tabs->widget(targetIndex)->property("welcomeTab").toBool()) {
+        return;
+    }
     auto *sourceWorkspace = qobject_cast<TerminalWorkspace *>(m_tabs->widget(sourceIndex));
     QWidget *targetPage = m_tabs->widget(targetIndex);
     auto *targetWorkspace = qobject_cast<TerminalWorkspace *>(targetPage);
@@ -3903,7 +3971,10 @@ void MainWindow::connectCurrentPane()
 {
     TerminalWorkspace *workspace = activeWorkspace();
     TerminalPane *pane = workspace == nullptr ? nullptr : workspace->activePane();
-    if (pane == nullptr) {
+    if (pane == nullptr || workspace->property("welcomeTab").toBool()) {
+        // 欢迎页没有活动终端。菜单“连接服务器”此时应走与欢迎页相同的新建连接路径，
+        // 否则用户只能先开一个本地终端再连 SSH。
+        connectFromWelcome();
         return;
     }
 
@@ -3970,7 +4041,7 @@ void MainWindow::connectSavedHost(const QString &hostId,
     }
     ConnectionTarget &logicalTarget = connectionPlan.last();
     TerminalWorkspace *workspace = openInNewTab
-        ? createWorkspaceTab(logicalTarget.displayName.isEmpty() ? logicalTarget.host
+        ? workspaceForLaunch(logicalTarget.displayName.isEmpty() ? logicalTarget.host
                                                                   : logicalTarget.displayName)
         : activeWorkspace();
     if (openInNewTab && workspace != nullptr) {
@@ -4037,6 +4108,11 @@ void MainWindow::connectSavedHost(const QString &hostId,
     m_pendingHistoryStartedAt.insert(pane, QDateTime::currentDateTimeUtc());
     if (!m_pendingChainJumpHostId.isEmpty()) {
         m_pendingChainJumpHosts.insert(pane, m_pendingChainJumpHostId);
+    }
+    // 侧栏也可以指定复用当前页，凭据检查成功后才从欢迎页切入终端。
+    if (workspace->property("welcomeTab").toBool()) {
+        workspace->setProperty("welcomeTab", false);
+        updateWorkspacePlaceholder();
     }
     pane->connectToHosts(connectionPlan);
 
@@ -4222,6 +4298,7 @@ void MainWindow::recordConnectionSucceeded(TerminalPane *pane,
     if (historyId.has_value()) {
         m_openHistoryRows.insert(pane, *historyId);
         m_hostManager->refresh();
+        refreshWelcomeWorkspace();
     } else {
         showTransientMessage(tr("Connected, but writing the connection history failed: %1").arg(error), 0);
     }
@@ -4327,40 +4404,19 @@ void MainWindow::configureAiAssistant(AiAssistantWidget *assistant, TerminalPane
 
 QWidget *MainWindow::createWorkspacePlaceholder()
 {
-    auto *placeholder = new QWidget(this);
-    placeholder->setObjectName(QStringLiteral("WorkspacePlaceholder"));
-    auto *layout = new QVBoxLayout(placeholder);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(14);
-    layout->addStretch(1);
-
-    auto *iconLabel = new QLabel(placeholder);
-    iconLabel->setObjectName(QStringLiteral("WorkspacePlaceholderIcon"));
-    iconLabel->setAlignment(Qt::AlignCenter);
-    // 优先使用 QApplication 已设置的主图标，保证空态页与 Dock、任务切换器里看到的是
-    // 同一枚图标；测试或裁剪构建里没有设置时再退回编译进 qrc 的同一张位图。
-    QIcon brandIcon = QApplication::windowIcon();
-    if (brandIcon.isNull()) {
-        brandIcon = QIcon(QStringLiteral(":/resources/icons/shellium-app-icon-macos-512.png"));
-    }
-    iconLabel->setPixmap(brandIcon.pixmap(QSize(112, 112)));
-    layout->addWidget(iconLabel);
-
-    // 产品名写死为品牌名，不使用 QCoreApplication::applicationName()：后者默认取可执行
-    // 文件名，在测试构建或改名分发时会把一个内部名字直接印在空态页正中央。
-    auto *titleLabel = new QLabel(QStringLiteral("Shellium"), placeholder);
-    titleLabel->setObjectName(QStringLiteral("WorkspacePlaceholderTitle"));
-    titleLabel->setAlignment(Qt::AlignCenter);
-    layout->addWidget(titleLabel);
-
-    auto *hintLabel = new QLabel(
-        tr("Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left."), placeholder);
-    hintLabel->setObjectName(QStringLiteral("WorkspacePlaceholderHint"));
-    hintLabel->setAlignment(Qt::AlignCenter);
-    hintLabel->setWordWrap(true);
-    layout->addWidget(hintLabel);
-
-    layout->addStretch(1);
+    auto *placeholder = new WelcomeWorkspaceWidget(m_database, this);
+    placeholder->setDefaultLocalShellId(m_settingsService->currentSettings().defaultLocalShellId);
+    // 使用与主机树相同的跳板选择和凭据校验流程，避免点击链图标时直接连接。
+    connect(placeholder, &WelcomeWorkspaceWidget::chainRequested,
+            m_hostManager, &HostManagerWidget::openHostChainConnectDialog);
+    connect(placeholder, &WelcomeWorkspaceWidget::recentHostActivated, this,
+            [this](const QString &hostId) { connectSavedHost(hostId, {}, true); });
+    connect(placeholder, &WelcomeWorkspaceWidget::localShellActivated, this,
+            &MainWindow::openWelcomeLocalShell);
+    connect(placeholder, &WelcomeWorkspaceWidget::defaultLocalShellRequested, this,
+            &MainWindow::persistDefaultLocalShell);
+    connect(placeholder, &WelcomeWorkspaceWidget::newConnectionRequested, this,
+            &MainWindow::connectFromWelcome);
     return placeholder;
 }
 
@@ -4370,8 +4426,13 @@ void MainWindow::updateWorkspacePlaceholder()
         return;
     }
     const bool hasSessions = m_tabs->count() > 0;
-    m_workspaceStack->setCurrentWidget(hasSessions ? static_cast<QWidget *>(m_tabs)
-                                                   : m_workspacePlaceholder);
+    // 有欢迎标签时仍要保留标题栏，只有中央内容与零标签状态共享。
+    const bool welcome = !hasSessions || (m_tabs->currentWidget()
+        && m_tabs->currentWidget()->property("welcomeTab").toBool());
+    m_workspaceStack->setCurrentWidget(welcome ? m_workspacePlaceholder : static_cast<QWidget *>(m_tabs));
+    if (welcome) {
+        refreshWelcomeWorkspace();
+    }
 
     // 滚动箭头隐藏时仍保留占位，会在侧栏开关和"+"之间留下一段无法解释的空白。没有会话
     // 时把标签视口与两个箭头整体移出布局，"+"才会紧贴侧栏开关。
@@ -4392,6 +4453,23 @@ void MainWindow::updateWorkspacePlaceholder()
         m_tabSwitcherButton->setVisible(hasSessions && m_tabScrollLeftButton != nullptr
                                         && !m_tabScrollLeftButton->isHidden());
     }
+}
+
+/**
+ * @brief 用户选定启动目标后再提交欢迎标签的状态转换。
+ * @param title 会话名称，标签栏和内部页面同步更新。
+ * @return 可用于连接的工作区。现有真实会话不受影响，取消连接对话框不会进入本方法。
+ */
+TerminalWorkspace *MainWindow::workspaceForLaunch(const QString &title)
+{
+    auto *workspace = activeWorkspace();
+    if (!workspace || !workspace->property("welcomeTab").toBool()) {
+        return createWorkspaceTab(title);
+    }
+    workspace->setProperty("welcomeTab", false);
+    setWorkspaceTabText(m_tabs->currentIndex(), title);
+    updateWorkspacePlaceholder();
+    return workspace;
 }
 
 TerminalWorkspace *MainWindow::createWorkspaceTab(const QString &title)
@@ -5229,6 +5307,10 @@ void MainWindow::saveCurrentWorkspace()
         if (workspace == nullptr || pane == nullptr) {
             return true;
         }
+        // 未选目标的欢迎页不属于可恢复会话，否则空 hostId 会在恢复时误启动本地终端。
+        if (workspace->property("welcomeTab").toBool()) {
+            return true;
+        }
         QString rootHostId;
         const QList<ConnectionTarget> targets = pane->targets();
         if (!targets.isEmpty()) {
@@ -5483,7 +5565,7 @@ void MainWindow::openSavedWorkspace()
         workspace->setFileManagerVisible(restored.filesVisible);
         m_tabs->setCurrentWidget(workspace);
         if (restored.hostId.isEmpty()) {
-            workspace->activePane()->openLocalShell();
+            openDefaultLocalShell(workspace->activePane());
         } else {
             connectSavedHost(restored.hostId, restored.connectionPlan);
             const int index = m_tabs->indexOf(workspace);
@@ -5567,4 +5649,179 @@ void MainWindow::executeOnTargets(const QString &command, const QStringList &tar
     if (delivered == 0) {
         showTransientMessage(tr("The selected target is closed or not connected yet"), 5000);
     }
+}
+
+/**
+ * @brief 在主窗口已经 show 之后，按需延迟弹出首次配置对话框。
+ * @param uiPreviewMode true 表示 UI 预览，跳过向导。
+ * @param secureCrtLaunch true 表示 SecureCRT 兼容启动，跳过向导以免挡住目标会话。
+ * @param testHarness true 表示自动化测试，跳过向导。
+ *
+ * 无返回值。必须在 show() 之后调用：延迟一次事件循环，让主窗口先完成首帧，再以模态
+ * 方式询问配置。Continue、Skip 和 Esc 都会写入完成标记。重复调用会被忽略。
+ */
+void MainWindow::scheduleFirstRunConfiguration(const bool uiPreviewMode,
+                                               const bool secureCrtLaunch,
+                                               const bool testHarness)
+{
+    if (m_firstRunPromptScheduled) {
+        return;
+    }
+    m_firstRunPromptScheduled = true;
+    // 延迟到 show() 之后的下一轮事件循环：主窗口先完成首帧和标题栏配置，再弹出模态向导。
+    QTimer::singleShot(0, this, [this, uiPreviewMode, secureCrtLaunch, testHarness]() {
+        QString error;
+        if (!FirstRunOnboarding::shouldPresent(
+                m_database, uiPreviewMode, secureCrtLaunch, testHarness, &error)) {
+            if (!error.isEmpty()) {
+                showTransientMessage(tr("Could not read first-run state: %1").arg(error), 8000);
+            }
+            return;
+        }
+        FirstRunConfigDialog dialog(m_settingsService, m_localization, this);
+        dialog.exec();
+        QString markError;
+        if (!FirstRunOnboarding::markCompleted(m_database, &markError)) {
+            showTransientMessage(tr("Could not save first-run state: %1").arg(markError), 8000);
+        }
+        refreshWelcomeWorkspace();
+    });
+}
+
+/**
+ * @brief 从欢迎页打开新建连接对话框，确认后在新标签中连接。
+ *
+ * 无参数、无返回值。用户取消对话框时不创建标签。
+ */
+void MainWindow::connectFromWelcome()
+{
+    ConnectionDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    const ConnectionTarget target = dialog.target();
+    TerminalWorkspace *workspace = workspaceForLaunch(
+        target.displayName.isEmpty() ? target.host : target.displayName);
+    if (workspace == nullptr || workspace->activePane() == nullptr) {
+        return;
+    }
+    m_tabs->setCurrentWidget(workspace);
+    workspace->activePane()->connectToHost(target);
+}
+
+/**
+ * @brief 按欢迎页选中的档案打开内嵌本地终端。
+ * @param profileId 探测结果中的稳定 id；找不到时回退到当前默认档案。
+ *
+ * 无返回值。启动仍走 LocalShellWorker 的 ConPTY / POSIX PTY，不会另开外部窗口。
+ */
+void MainWindow::openWelcomeLocalShell(const QString &profileId)
+{
+    auto *welcome = qobject_cast<WelcomeWorkspaceWidget *>(m_workspacePlaceholder);
+    const QList<LocalShellProfile> profiles =
+        welcome == nullptr ? LocalShellCatalog::detect() : welcome->detectedLocalShells();
+    LocalShellProfile profile = LocalShellCatalog::findById(profiles, profileId);
+    if (!profile.isValid()) {
+        profile = resolvedDefaultLocalShell();
+    }
+    TerminalWorkspace *workspace = workspaceForLaunch(
+        profile.displayName.isEmpty() ? tr("Local terminal") : profile.displayName);
+    if (workspace == nullptr) {
+        return;
+    }
+    m_tabs->setCurrentWidget(workspace);
+    if (profile.isValid()) {
+        workspace->activePane()->openLocalShell(profile);
+    } else {
+        openDefaultLocalShell(workspace->activePane());
+    }
+}
+
+/**
+ * @brief 把用户指定的本地终端写成默认档案并刷新欢迎页。
+ * @param profileId 稳定档案 id。
+ *
+ * 无返回值。写入失败时用瞬时消息告知原因，不假装已经改成功。
+ */
+void MainWindow::persistDefaultLocalShell(const QString &profileId)
+{
+    if (m_settingsService == nullptr) {
+        return;
+    }
+    TerminalSettings settings = m_settingsService->currentSettings();
+    settings.defaultLocalShellId = profileId.trimmed();
+    QString error;
+    if (!m_settingsService->save(settings, &error)) {
+        showTransientMessage(tr("Could not save the default local terminal: %1").arg(error), 8000);
+        return;
+    }
+    refreshWelcomeWorkspace();
+}
+
+/**
+ * @brief 解析当前应启动的默认本地终端。
+ * @return 仍可用的首选档案；首选已卸载时回退并尝试把新默认写回设置。
+ *
+ * 欢迎页探测尚未完成时，本函数在 GUI 线程同步 detect，但会关闭 wsl.exe 进程查询，
+ * 避免新建标签卡住数秒。
+ */
+LocalShellProfile MainWindow::resolvedDefaultLocalShell()
+{
+    auto *welcome = qobject_cast<WelcomeWorkspaceWidget *>(m_workspacePlaceholder);
+    QList<LocalShellProfile> profiles =
+        welcome == nullptr ? QList<LocalShellProfile>{} : welcome->detectedLocalShells();
+    if (profiles.isEmpty()) {
+        LocalShellDetectOptions options = LocalShellCatalog::defaultOptions();
+        // 新建标签不能在 GUI 线程等待 wsl.exe；发行版列表改走注册表回退即可。
+        // detect() 按最终开关绑定回调，这里的 false 才会真正跳过进程查询。
+        options.allowWslProcessQuery = false;
+        profiles = LocalShellCatalog::detect(options);
+    }
+
+    const QString preferred = m_settingsService == nullptr
+        ? QString()
+        : m_settingsService->currentSettings().defaultLocalShellId;
+    const LocalShellProfile resolved = LocalShellCatalog::resolveDefault(profiles, preferred);
+    if (resolved.isValid() && !preferred.isEmpty() && resolved.id != preferred
+        && m_settingsService != nullptr) {
+        persistDefaultLocalShell(resolved.id);
+    }
+    return resolved;
+}
+
+/**
+ * @brief 在指定面板中打开解析后的默认本地终端。
+ * @param pane 目标终端面板；为空时直接返回。
+ *
+ * 无返回值。档案无效时回退到 LocalShellWorker 的平台默认启动路径。
+ */
+void MainWindow::openDefaultLocalShell(TerminalPane *pane)
+{
+    if (pane == nullptr) {
+        return;
+    }
+    const LocalShellProfile profile = resolvedDefaultLocalShell();
+    if (profile.isValid()) {
+        pane->openLocalShell(profile);
+        return;
+    }
+    pane->openLocalShell();
+}
+
+/**
+ * @brief 在欢迎页仍存在时刷新最近连接、默认标记和本地终端分区。
+ *
+ * 无参数、无返回值。占位控件已被替换时安全返回。
+ */
+void MainWindow::refreshWelcomeWorkspace()
+{
+    auto *welcome = qobject_cast<WelcomeWorkspaceWidget *>(m_workspacePlaceholder);
+    if (welcome == nullptr) {
+        return;
+    }
+    if (m_settingsService != nullptr) {
+        welcome->setRecentLimit(m_settingsService->currentSettings().recentConnectionLimit);
+        welcome->setDefaultLocalShellId(m_settingsService->currentSettings().defaultLocalShellId);
+    }
+    welcome->refresh();
 }

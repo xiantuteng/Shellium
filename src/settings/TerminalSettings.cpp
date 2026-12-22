@@ -29,6 +29,10 @@ const QString kSidebarDoubleClickPromptKey = QStringLiteral("layout/sidebar_doub
 const QString kThemeKey = QStringLiteral("appearance/theme");
 const QString kColorSchemeKey = QStringLiteral("appearance/color_scheme");
 const QString kFontFamilyKey = QStringLiteral("terminal/font_family");
+/** @brief 默认本地终端档案 id；缺失时由欢迎页和新建标签按平台默认解析。 */
+const QString kDefaultLocalShellKey = QStringLiteral("terminal/default_local_shell");
+/** 仅控制开始页展示条数。 */
+const QString kRecentLimitKey = QStringLiteral("welcome/recent_limit");
 const QString kFontSizeKey = QStringLiteral("terminal/font_size");
 const QString kLineHeightKey = QStringLiteral("terminal/line_height_percent");
 const QString kLetterSpacingKey = QStringLiteral("terminal/letter_spacing");
@@ -470,6 +474,13 @@ TerminalSettings TerminalSettings::normalized() const
     // 翻译”的判断交给 LocalizationService::resolve()，避免设置层反向依赖翻译器与 QApplication。
     result.language = normalizeLanguageTag(result.language);
     result.fontFamily = result.fontFamily.trimmed();
+    // 防止外部导入的越界配置产生过多控件。
+    result.recentConnectionLimit = qBound(1, result.recentConnectionLimit, 50);
+    result.defaultLocalShellId = result.defaultLocalShellId.trimmed();
+    // 稳定 id 只允许档案目录使用的字符，防止手工改库写入路径或命令行后被当成启动参数。
+    if (result.defaultLocalShellId.size() > 128) {
+        result.defaultLocalShellId.clear();
+    }
     // 未知配色 id 一律回退默认，避免旧版本、手工改库或插件写入的值让终端拿到空调色板。
     result.colorSchemeId = migrateLegacyColorSchemeId(result.colorSchemeId.trimmed());
     if (themePreset(result.colorSchemeId) == nullptr) {
@@ -1366,6 +1377,8 @@ bool TerminalSettings::operator==(const TerminalSettings &other) const
         && sidebarDoubleClickPrompt == other.sidebarDoubleClickPrompt
         && colorSchemeId == other.colorSchemeId
         && fontFamily == other.fontFamily
+        && recentConnectionLimit == other.recentConnectionLimit
+        && defaultLocalShellId == other.defaultLocalShellId
         && fontPointSize == other.fontPointSize
         && lineHeightPercent == other.lineHeightPercent
         && qFuzzyCompare(letterSpacing + 1.0, other.letterSpacing + 1.0)
@@ -1504,6 +1517,14 @@ bool TerminalSettingsService::load(QString *errorMessage)
         raw.has_value() && !queryFailed) {
         loaded.fontFamily = *raw;
     }
+    if (const std::optional<QString> raw = readValue(kDefaultLocalShellKey, &queryFailed);
+        raw.has_value() && !queryFailed) {
+        loaded.defaultLocalShellId = *raw;
+    }
+    if (queryFailed) {
+        return false;
+    }
+    assignInteger(kRecentLimitKey, &loaded.recentConnectionLimit);
     assignInteger(kFontSizeKey, &loaded.fontPointSize);
     assignInteger(kLineHeightKey, &loaded.lineHeightPercent);
 
@@ -1662,6 +1683,8 @@ bool TerminalSettingsService::save(const TerminalSettings &settings, QString *er
                           serializeBool(normalizedSettings.sidebarDoubleClickPrompt))
                 || !write(kColorSchemeKey, normalizedSettings.colorSchemeId)
                 || !write(kFontFamilyKey, normalizedSettings.fontFamily)
+                || !write(kDefaultLocalShellKey, normalizedSettings.defaultLocalShellId)
+                || !write(kRecentLimitKey, QString::number(normalizedSettings.recentConnectionLimit))
                 || !write(kFontSizeKey, QString::number(normalizedSettings.fontPointSize))
                 || !write(kLineHeightKey, QString::number(normalizedSettings.lineHeightPercent))
                 || !write(kLetterSpacingKey,

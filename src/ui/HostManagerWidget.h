@@ -35,6 +35,9 @@ class HostManagerWidget final : public QWidget {
     friend class HostManagerWidgetTest;
 
 public:
+    /** @brief 为 targetHostId 打开跳板选择框，取消或目标失效时不连接。主机树和开始页共享入口。 */
+    void openHostChainConnectDialog(const QString &targetHostId);
+
     /**
      * @brief 创建主机管理面板并立即从数据库加载主机树。
      * @param database 已初始化的应用数据库；生命周期必须覆盖本控件。
@@ -329,8 +332,7 @@ private:
      */
     [[nodiscard]] QDialog *createHostChainConnectDialog(const QString &targetHostId);
 
-    /** @brief 以模态方式打开"通过主机链连接"对话框，关闭后释放。 */
-    void openHostChainConnectDialog(const QString &targetHostId);
+
 
     /** @brief 把一条主机/分组记录转换为树节点，并保存稳定 id 与类型到 UserRole。 */
     [[nodiscard]] QTreeWidgetItem *createTreeItem(const HostRecord &record) const;

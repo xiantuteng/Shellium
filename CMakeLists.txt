@@ -165,6 +165,8 @@ endfunction()
 # 链接同一套实现。源文件清单因此集中一处，测试目标复用它，避免清单在两处慢慢分叉后测试
 # 编译的是一个与正式程序不同的窗口。
 set(SHELLIUM_APP_SOURCES
+    src/app/FirstRunOnboarding.cpp
+    src/app/FirstRunOnboarding.h
     src/app/MainWindow.cpp
     src/app/MainWindow.h
     src/ai/AiAssistantWidget.cpp
@@ -235,6 +237,8 @@ set(SHELLIUM_APP_SOURCES
     src/ssh/SshSessionStack.h
     src/ssh/SshTunnelBroker.cpp
     src/ssh/SshTunnelBroker.h
+    src/terminal/LocalShellProfile.cpp
+    src/terminal/LocalShellProfile.h
     src/terminal/LocalShellWorker.cpp
     src/terminal/LocalShellWorker.h
     src/terminal/TerminalEchoFilter.cpp
@@ -256,6 +260,10 @@ set(SHELLIUM_APP_SOURCES
     src/terminal/TerminalWorkspaceGroup.h
     src/ui/ConnectionDialog.cpp
     src/ui/ConnectionDialog.h
+    src/ui/FirstRunConfigDialog.cpp
+    src/ui/FirstRunConfigDialog.h
+    src/ui/WelcomeWorkspaceWidget.cpp
+    src/ui/WelcomeWorkspaceWidget.h
     src/ui/HostManagerWidget.cpp
     src/ui/HostManagerWidget.h
     src/ui/HostDistributionIcon.h
@@ -596,6 +604,8 @@ if(BUILD_TESTING)
         src/terminal/GhosttyScreen.h
         src/terminal/VtermBridge.cpp
         src/terminal/VtermBridge.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/ui/SettingsWidgets.cpp
@@ -639,6 +649,34 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME ShelliumStorageTests COMMAND ShelliumStorageTests)
+
+    # 本地终端档案探测、Windows 命令行引用和 WSL 列表解码都是可注入的纯逻辑，不需要 GUI。
+    qt_add_executable(ShelliumLocalShellProfileTests
+        tests/LocalShellProfileTest.cpp
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
+    )
+    target_include_directories(ShelliumLocalShellProfileTests PRIVATE src)
+    target_link_libraries(ShelliumLocalShellProfileTests PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME ShelliumLocalShellProfileTests COMMAND ShelliumLocalShellProfileTests)
+
+    # 首次启动判定只依赖 SQLite 设置与用户数据，不打开主窗口。
+    qt_add_executable(ShelliumFirstRunOnboardingTests
+        tests/FirstRunOnboardingTest.cpp
+        src/app/FirstRunOnboarding.cpp
+        src/app/FirstRunOnboarding.h
+        src/core/ConnectionTarget.cpp
+        src/core/ConnectionTarget.h
+        src/core/HostRecord.h
+        src/storage/ApplicationDatabase.cpp
+        src/forwarding/ProxyNetwork.cpp
+        src/forwarding/ProxyNetwork.h
+        src/storage/ApplicationDatabase.h
+    )
+    target_include_directories(ShelliumFirstRunOnboardingTests PRIVATE src)
+    target_link_libraries(ShelliumFirstRunOnboardingTests PRIVATE
+        Qt6::Core Qt6::Network Qt6::Sql Qt6::Test)
+    add_test(NAME ShelliumFirstRunOnboardingTests COMMAND ShelliumFirstRunOnboardingTests)
 
     # 多语言基础设施测试：语言码解析、翻译资源装载与设置字段规范化。只依赖 Core/Gui/Sql，
     # 不引入 libssh/终端引擎。翻译目录由下方 qt_add_translations 编进本目标自己的 Qt 资源，
@@ -728,6 +766,8 @@ if(BUILD_TESTING)
         src/ssh/SshSessionStack.h
         src/ssh/SshTunnelBroker.cpp
         src/ssh/SshTunnelBroker.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/terminal/TerminalEchoFilter.cpp
@@ -909,6 +949,8 @@ if(BUILD_TESTING)
         src/ssh/SshSessionStack.h
         src/ssh/SshTunnelBroker.cpp
         src/ssh/SshTunnelBroker.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/terminal/TerminalEchoFilter.cpp
@@ -1071,6 +1113,10 @@ if(BUILD_TESTING)
         src/ui/ConnectionDialog.h
         src/ui/OpenSourceLicensesDialog.cpp
         src/ui/OpenSourceLicensesDialog.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
+        src/ui/FirstRunConfigDialog.cpp
+        src/ui/FirstRunConfigDialog.h
         src/ui/SettingsDialog.cpp
         src/ui/SettingsDialog.h
         src/ui/SettingsWidgets.cpp
@@ -1261,6 +1307,8 @@ if(BUILD_TESTING)
     # 终端引擎的 AltScreen 目标；单独成目标同样是为了避开重复 main。
     qt_add_executable(ShelliumTerminalFloodTests
         tests/TerminalFloodTest.cpp
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/terminal/GhosttyScreen.cpp
@@ -1334,6 +1382,8 @@ if(BUILD_TESTING)
         src/terminal/GhosttyScreen.h
         src/terminal/VtermBridge.cpp
         src/terminal/VtermBridge.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/settings/TerminalSettings.cpp
@@ -1395,6 +1445,8 @@ if(BUILD_TESTING)
         src/terminal/GhosttyScreen.h
         src/terminal/VtermBridge.cpp
         src/terminal/VtermBridge.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/settings/TerminalSettings.cpp
@@ -1455,6 +1507,8 @@ if(BUILD_TESTING)
         src/terminal/GhosttyScreen.h
         src/terminal/VtermBridge.cpp
         src/terminal/VtermBridge.h
+        src/terminal/LocalShellProfile.cpp
+        src/terminal/LocalShellProfile.h
         src/terminal/LocalShellWorker.cpp
         src/terminal/LocalShellWorker.h
         src/settings/TerminalSettings.cpp

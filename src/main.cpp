@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "app/FirstRunOnboarding.h"
 #include "core/ActivityLog.h"
 #include "i18n/LocalizationService.h"
 #include "security/Vault.h"
@@ -17,6 +18,7 @@
 #include <QCoreApplication>
 #include <QIcon>
 #include <QMessageBox>
+#include <QStandardPaths>
 #include <QStyleFactory>
 #include <QUuid>
 
@@ -381,6 +383,12 @@ int main(int argc, char *argv[])
     }
 
     window.show();
+    // 首次配置必须等主窗口已经显示后再延迟弹出，避免和保险库解锁、SecureCRT 会话抢焦点。
+    // 预览、测试模式、SecureCRT 启动以及已有数据的升级用户都由 shouldPresent 排除。
+    window.scheduleFirstRunConfiguration(uiPreviewMode,
+                                         secureCrtLaunch.has_value(),
+                                         QStandardPaths::isTestModeEnabled()
+                                             || qEnvironmentVariableIsSet("SHELLIUM_SKIP_ONBOARDING"));
     if (secureCrtLaunch.has_value()) {
         if (secureCrtLaunch->error == SecureCrtLaunchRequest::Error::None) {
             window.openSecureCrtSession(secureCrtLaunch->target);

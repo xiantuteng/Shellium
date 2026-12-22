@@ -1,9 +1,12 @@
 #include "terminal/LocalShellWorker.h"
 
+#include "terminal/LocalShellProfile.h"
+
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
 #include <QMutexLocker>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -154,6 +157,17 @@ LocalShellWorker::LocalShellWorker(QString shellPath, QObject *parent)
 {
 }
 
+LocalShellWorker::LocalShellWorker(const LocalShellProfile &profile, QObject *parent)
+    : QThread(parent)
+    , m_shellPath(profile.program.trimmed().isEmpty() ? resolveShellPath({})
+                                                      : profile.program.trimmed())
+    , m_arguments(profile.arguments)
+    , m_environment(profile.environment)
+{
+    // 档案里的参数和环境在构造时拷贝进工作线程，启动阶段不再回读欢迎页控件，避免 GUI
+    // 刷新卡片时与 ConPTY / forkpty 子进程创建发生数据竞争。
+}
+
 LocalShellWorker::~LocalShellWorker()
 {
     requestStop();
@@ -193,24 +207,56 @@ QList<QByteArray> LocalShellWorker::posixLaunchArguments(const QString &shellPat
                                                          const QString &homeDirectory,
                                                          const bool insideFlatpak)
 {
+    return posixLaunchArguments(shellPath, homeDirectory, insideFlatpak, {}, {});
+}
+
+QList<QByteArray> LocalShellWorker::posixLaunchArguments(
+    const QString &shellPath,
+    const QString &homeDirectory,
+    const bool insideFlatpak,
+    const QStringList &shellArguments,
+    const QHash<QString, QString> &extraEnvironment)
+{
     const QByteArray encodedShell = QFile::encodeName(shellPath);
+    const QStringList resolvedArguments = shellArguments.isEmpty()
+        ? QStringList{QStringLiteral("-l")}
+        : shellArguments;
+
+    QList<QByteArray> encodedArguments;
+    encodedArguments.reserve(resolvedArguments.size());
+    for (const QString &argument : resolvedArguments) {
+        encodedArguments.append(QFile::encodeName(argument));
+    }
+
     if (insideFlatpak) {
         // --watch-bus：应用崩溃、D-Bus 连接断开时宿主上的 Shell 跟着结束，不会留下孤儿进程。
-        return {QByteArrayLiteral("/usr/bin/flatpak-spawn"),
-                QByteArrayLiteral("--host"),
-                QByteArrayLiteral("--watch-bus"),
-                QByteArrayLiteral("--directory=") + QFile::encodeName(homeDirectory),
-                QByteArrayLiteral("--env=TERM=xterm-256color"),
-                QByteArrayLiteral("--env=COLORTERM=truecolor"),
-                encodedShell,
-                QByteArrayLiteral("-l")};
+        QList<QByteArray> arguments{QByteArrayLiteral("/usr/bin/flatpak-spawn"),
+                                    QByteArrayLiteral("--host"),
+                                    QByteArrayLiteral("--watch-bus"),
+                                    QByteArrayLiteral("--directory=")
+                                        + QFile::encodeName(homeDirectory),
+                                    QByteArrayLiteral("--env=TERM=xterm-256color"),
+                                    QByteArrayLiteral("--env=COLORTERM=truecolor")};
+        for (auto iterator = extraEnvironment.cbegin(); iterator != extraEnvironment.cend();
+             ++iterator) {
+            arguments.append(QByteArrayLiteral("--env=") + iterator.key().toUtf8() + '='
+                             + iterator.value().toUtf8());
+        }
+        arguments.append(encodedShell);
+        arguments.append(encodedArguments);
+        return arguments;
     }
     // 通过 env 设置终端变量，避免 fork 后调用可能持锁的 setenv。
-    return {QByteArrayLiteral("/usr/bin/env"),
-            QByteArrayLiteral("TERM=xterm-256color"),
-            QByteArrayLiteral("COLORTERM=truecolor"),
-            encodedShell,
-            QByteArrayLiteral("-l")};
+    QList<QByteArray> arguments{QByteArrayLiteral("/usr/bin/env"),
+                                QByteArrayLiteral("TERM=xterm-256color"),
+                                QByteArrayLiteral("COLORTERM=truecolor")};
+    for (auto iterator = extraEnvironment.cbegin(); iterator != extraEnvironment.cend();
+         ++iterator) {
+        arguments.append(iterator.key().toUtf8() + '=' + iterator.value().toUtf8());
+    }
+    arguments.append(encodedShell);
+    arguments.append(encodedArguments);
+    return arguments;
 }
 
 QString LocalShellWorker::resolvePosixShell(const QString &environmentShell,
@@ -337,15 +383,46 @@ void LocalShellWorker::run()
     // 标准句柄显式置空：否则父进程的 stdout 被重定向时（从脚本或 CI 启动），子进程会沿用
     // 那些句柄而绕过 ConPTY，终端里只剩一片空白。
     startupInfo.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-    QString commandLine = QStringLiteral("\"") + QDir::toNativeSeparators(m_shellPath)
-        + QStringLiteral("\"");
+    QStringList launchArguments = m_arguments;
     const QString executableName = QFileInfo(m_shellPath).fileName().toLower();
-    if (executableName == QStringLiteral("pwsh.exe")
-        || executableName == QStringLiteral("powershell.exe")) {
-        commandLine.append(QStringLiteral(" -NoLogo"));
+    if (launchArguments.isEmpty()
+        && (executableName == QStringLiteral("pwsh.exe")
+            || executableName == QStringLiteral("powershell.exe"))) {
+        // 未指定档案参数时保持旧行为：隐藏 PowerShell 徽标，避免首屏被版权信息占满。
+        launchArguments.append(QStringLiteral("-NoLogo"));
     }
+    // cmd.exe 启动后会按自己的规则再次解析 /k 载荷。CRT 引用挡不住 %、&、!，因此
+    // cmd 档案必须走 windowsCmdCommandLine；其他程序仍用 CommandLineToArgvW 规则。
+    const bool useCmdParser =
+        executableName.compare(QLatin1String("cmd.exe"), Qt::CaseInsensitive) == 0;
+    const QString commandLine = useCmdParser
+        ? LocalShellCatalog::windowsCmdCommandLine(m_shellPath, launchArguments)
+        : LocalShellCatalog::windowsCommandLine(m_shellPath, launchArguments);
     std::wstring mutableCommand = commandLine.toStdWString();
     mutableCommand.push_back(L'\0');
+
+    // 子进程环境默认继承；仅在档案声明了覆盖项时才构造 Unicode 环境块。环境块必须在
+    // CreateProcessW 返回前保持有效，且按 Windows 要求以额外的 NUL 结尾。
+    QByteArray environmentBlock;
+    LPVOID environmentPointer = nullptr;
+    if (!m_environment.isEmpty()) {
+        QProcessEnvironment processEnvironment = QProcessEnvironment::systemEnvironment();
+        for (auto iterator = m_environment.cbegin(); iterator != m_environment.cend(); ++iterator) {
+            processEnvironment.insert(iterator.key(), iterator.value());
+        }
+        QStringList entries = processEnvironment.toStringList();
+        entries.sort(Qt::CaseInsensitive);
+        std::wstring wideEnvironment;
+        for (const QString &entry : entries) {
+            wideEnvironment.append(entry.toStdWString());
+            wideEnvironment.push_back(L'\0');
+        }
+        wideEnvironment.push_back(L'\0');
+        environmentBlock = QByteArray(reinterpret_cast<const char *>(wideEnvironment.data()),
+                                      static_cast<qsizetype>(wideEnvironment.size() * sizeof(wchar_t)));
+        environmentPointer = environmentBlock.data();
+    }
+
     // 为子进程显式指定主目录，避免继承应用包或构建目录；不改变应用的全局 cwd。
     // 宽字符串存活至 CreateProcessW 返回；目录不可访问时沿用下方的启动错误处理。
     const std::wstring homeDirectory = QDir::toNativeSeparators(QDir::homePath()).toStdWString();
@@ -355,7 +432,7 @@ void LocalShellWorker::run()
                         nullptr,
                         FALSE,
                         EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
-                        nullptr,
+                        environmentPointer,
                         homeDirectory.c_str(),
                         &startupInfo.StartupInfo,
                         &processInfo)) {
@@ -510,7 +587,11 @@ void LocalShellWorker::run()
     const QByteArray encodedHomeDirectory = QFile::encodeName(QDir::homePath());
     const char *homeDirectory = encodedHomeDirectory.constData();
     const QList<QByteArray> launchArguments =
-        posixLaunchArguments(m_shellPath, QDir::homePath(), insideFlatpak);
+        posixLaunchArguments(m_shellPath,
+                             QDir::homePath(),
+                             insideFlatpak,
+                             m_arguments,
+                             m_environment);
     std::vector<char *> launchArgv;
     launchArgv.reserve(static_cast<size_t>(launchArguments.size()) + 1);
     for (const QByteArray &argument : launchArguments) {

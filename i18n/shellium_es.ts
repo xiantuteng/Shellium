@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>Idioma de la interfaz</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>Idioma de visualización</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>Tema de la aplicación</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>Seguir al sistema</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Claro</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Oscuro</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>Apariencia de la interfaz</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Fuente monoespaciada</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Tamaño de fuente</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>Terminal local predeterminado</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>Bienvenido a Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>Configura tu espacio de trabajo</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>Elige el idioma, la apariencia y el terminal local que quieres iniciar de forma predeterminada. Puedes cambiarlos más tarde en Ajustes.</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>Omitir por ahora</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Detectando terminales locales…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>No se pudo guardar la configuración inicial: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Puede ser una reinstalación del servidor o una rotación de clave, o un ataque 
         <translation type="unfinished">No se pudieron buscar actualizaciones: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">Pulsa + en la barra de título para abrir una nueva pestaña de terminal, o conéctate a un servidor desde la lista de hosts de la izquierda.</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">No se pudo cambiar al idioma seleccionado; comprueba que el paquete de idioma esté completo</translation>
     </message>
@@ -2088,6 +2159,18 @@ Puede ser una reinstalación del servidor o una rotación de clave, o un ataque 
         <translation type="unfinished">El destino seleccionado está cerrado o aún no conectado</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>No se pudo leer el estado del primer inicio: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>No se pudo guardar el estado del primer inicio: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>No se pudo guardar el terminal local predeterminado: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>Densidad de la barra lateral</translation>
     </message>
@@ -2388,31 +2471,28 @@ Puede ser una reinstalación del servidor o una rotación de clave, o un ataque 
         <translation type="unfinished">Detenido</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">Local %1
-← Remoto %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">Local %1
-→ Remoto (según la solicitud SOCKS)</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">Local %1
-→ Remoto %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ Para no sobrescribir credenciales existentes, Shellium no crea automáticamente 
         <translation>%1 cambiar · Intro cambiar a la selección · Esc cerrar</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 ejecutar · Intro ejecutar selección · Tab todos los hosts/host actual · Esc cerrar</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ Este algoritmo está obsoleto; se recomienda actualizar la configuración SSH de
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>Número de conexiones recientes</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>Página de inicio</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">Ajustes</translation>
     </message>
@@ -4233,6 +4329,14 @@ Este algoritmo está obsoleto; se recomienda actualizar la configuración SSH de
         <translation type="unfinished">Tamaño de fuente</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>Terminal local predeterminado</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>Se usa al abrir una nueva pestaña de terminal local. Si ese programa se desinstala después, Shellium recurre al siguiente shell disponible.</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">Altura de línea</translation>
     </message>
@@ -4311,6 +4415,14 @@ Este algoritmo está obsoleto; se recomienda actualizar la configuración SSH de
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">Tras escribir al menos dos caracteres, se muestran automáticamente sugerencias del historial de comandos del host actual; desactivado por defecto.</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconectando manualmente…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">No se pudo desbloquear la bóveda: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>Quitar de conexiones recientes</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Inicio</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>Vuelve a conectar un host reciente, inicia un terminal local detectado o crea una conexión nueva.</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>Nueva conexión</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>Conexiones recientes</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>Aún no hay conexiones recientes. Conéctate a un host guardado y aparecerá aquí.</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>Terminales locales</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Detectando terminales locales…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>No se detectó ningún terminal local.</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>Establecer como terminal local predeterminado</translation>
     </message>
 </context>
 <context>

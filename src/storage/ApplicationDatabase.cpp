@@ -1431,6 +1431,57 @@ bool ApplicationDatabase::finishConnectionHistory(const qint64 id,
     }, errorMessage);
 }
 
+/**
+ * @brief 记录移除时的历史编号。hostId 由已保存主机提供，错误写入 errorMessage，成功返回 true。
+ * 单条 SQL 原子保存自增编号，后续新连接自然超过该编号，不依赖本机时钟或时间精度。
+ */
+bool ApplicationDatabase::dismissWelcomeHost(const QString &hostId, QString *errorMessage)
+{
+    QSqlQuery query(m_database);
+    query.prepare(QStringLiteral(
+        "INSERT OR REPLACE INTO settings(key,value) "
+        "SELECT 'welcome/hidden/' || :host, CAST(COALESCE(MAX(id),0) AS TEXT) FROM connection_history"));
+    query.bindValue(QStringLiteral(":host"), hostId);
+    if (!query.exec()) {
+        reportQueryError(query, errorMessage);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief 查询开始页主机摘要，limit 为展示上限；无数据或查询失败返回空列表，失败时填写 errorMessage。
+ * 用 JOIN 排除已删除主机和隐藏记录。倒序去重，凑齐后停止读取，避免重复查询同一主机。
+ * 连接时仍按 id 重新解析主机链和凭据，不使用此处的摘要建立连接。
+ */
+QList<HostRecord> ApplicationDatabase::welcomeHosts(int limit, QString *errorMessage) const
+{
+    if (limit <= 0) {
+        return {};
+    }
+    QSqlQuery query(m_database);
+    query.prepare(QStringLiteral(
+        "SELECT h.* FROM connection_history c JOIN hosts h ON h.id=c.host_id "
+        "LEFT JOIN settings s ON s.key='welcome/hidden/' || c.host_id "
+        "WHERE c.result=1 AND h.kind=:kind AND c.id>COALESCE(CAST(s.value AS INTEGER),0) "
+        "ORDER BY c.connected_at DESC,c.id DESC"));
+    query.bindValue(QStringLiteral(":kind"), static_cast<int>(HostNodeKind::Host));
+    if (!query.exec()) {
+        reportQueryError(query, errorMessage);
+        return {};
+    }
+    QList<HostRecord> hosts;
+    QSet<QString> seen;
+    while (hosts.size() < limit && query.next()) {
+        const QString id = query.value(QStringLiteral("id")).toString();
+        if (!seen.contains(id)) {
+            seen.insert(id);
+            hosts.append(readHostRow(query));
+        }
+    }
+    return hosts;
+}
+
 QList<ConnectionHistoryEntry> ApplicationDatabase::recentConnections(const int limit,
                                                                      const QString &hostId,
                                                                      bool *ok,

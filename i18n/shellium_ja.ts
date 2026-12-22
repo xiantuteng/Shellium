@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>インターフェース言語</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>表示言語</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>アプリのテーマ</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>システムに従う</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>ライト</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>ダーク</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>インターフェースの外観</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>ターミナル</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>等幅フォント</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>フォントサイズ</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>デフォルトのローカル端末</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>Shellium へようこそ</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>ワークスペースを設定</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>言語、外観、既定で起動するローカル端末を選択してください。後から設定で変更できます。</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>今はスキップ</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続行</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>ローカル端末を検出しています…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>初回起動の設定を保存できませんでした: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">アップデートを確認できませんでした: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">タイトルバーの + を押して新しいターミナルタブを開くか、左のホスト一覧からサーバーに接続してください。</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">選択した言語に切り替えられませんでした。言語パックが完全か確認してください</translation>
     </message>
@@ -2088,6 +2159,18 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">選択したターゲットは閉じられているか、まだ接続されていません</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>初回起動状態を読み取れませんでした: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>初回起動状態を保存できませんでした: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>デフォルトのローカル端末を保存できませんでした: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>サイドバーの表示密度</translation>
     </message>
@@ -2388,31 +2471,28 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">停止済み</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">ローカル %1
-← リモート %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">ローカル %1
-→ リモート（SOCKS 要求時）</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">ローカル %1
-→ リモート %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ To avoid overwriting existing credentials, Shellium does not create a new vault 
         <translation>%1 で切り替え · Enter で選択項目に切り替え · Esc で閉じる</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 で実行 · Enter で選択項目を実行 · Tab ですべてのホスト/現在のホストを切り替え · Esc で閉じる</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>最近の接続の表示件数</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>スタートページ</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">設定</translation>
     </message>
@@ -4233,6 +4329,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
         <translation type="unfinished">フォントサイズ</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>デフォルトのローカル端末</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>新しいローカル端末タブを開くときに使われます。後でそのプログラムがアンインストールされた場合、Shellium は次に利用可能なシェルへ切り替えます。</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">行の高さ</translation>
     </message>
@@ -4311,6 +4415,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">2 文字以上入力すると、現在のホストのコマンド履歴からサジェストが自動的に表示されます。既定では無効です。</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">保管庫のロックを解除できませんでした: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>最近の接続から削除</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>最近のホストに再接続するか、検出されたローカル端末を起動するか、新しい接続を作成します。</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>新しい接続</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>最近の接続</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>最近の接続はまだありません。保存済みホストに接続すると、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>ローカル端末</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>ローカル端末を検出しています…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>ローカル端末は検出されませんでした。</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>既定</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>デフォルトのローカル端末に設定</translation>
     </message>
 </context>
 <context>

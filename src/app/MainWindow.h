@@ -49,7 +49,9 @@ class TerminalSettingsService;
 class TerminalWorkspace;
 class TerminalWorkspaceGroup;
 class UpdateChecker;
+class WelcomeWorkspaceWidget;
 class WorkspaceSidebarWidget;
+struct LocalShellProfile;
 
 /**
  * @brief Shellium 主窗口，协调标签页、终端和连接对话框。
@@ -90,6 +92,19 @@ public:
      * 这次票据，避免过期票据留在磁盘上。
      */
     void openSecureCrtSession(const ConnectionTarget &target);
+
+    /**
+     * @brief 在主窗口已经 show 之后，按需延迟弹出首次配置对话框。
+     * @param uiPreviewMode true 表示 UI 预览，跳过向导。
+     * @param secureCrtLaunch true 表示 SecureCRT 兼容启动，跳过向导以免挡住目标会话。
+     * @param testHarness true 表示自动化测试，跳过向导。
+     *
+     * 必须在 show() 之后调用：延迟一次事件循环，让主窗口先完成首帧，再以模态方式询问
+     * 配置。Continue、Skip 和 Esc 都会写入完成标记。
+     */
+    void scheduleFirstRunConfiguration(bool uiPreviewMode,
+                                       bool secureCrtLaunch,
+                                       bool testHarness);
 
 protected:
     /**
@@ -146,6 +161,40 @@ private:
 
     /** @brief 打开连接对话框，并在当前标签页的终端中启动 SSH。 */
     void connectCurrentPane();
+
+    /**
+     * @brief 欢迎页上的新建连接：先弹出连接对话框，确认后再创建标签并连接。
+     *
+     * 启动时尚无活动终端，不能复用 connectCurrentPane()；取消对话框时不得留下空标签。
+     */
+    void connectFromWelcome();
+
+    /**
+     * @brief 在新标签中启动指定本地终端档案。
+     * @param profileId LocalShellCatalog 稳定 id。
+     */
+    void openWelcomeLocalShell(const QString &profileId);
+
+    /**
+     * @brief 把默认本地终端写入设置服务。
+     * @param profileId 稳定档案 id。
+     */
+    void persistDefaultLocalShell(const QString &profileId);
+
+    /**
+     * @brief 解析当前应启动的默认本地终端，卸载后回退并写回设置。
+     * @return 可用档案；探测尚未完成时可能返回无效档案，调用方应再退回平台默认 Shell。
+     */
+    [[nodiscard]] LocalShellProfile resolvedDefaultLocalShell();
+
+    /**
+     * @brief 在指定面板启动默认本地终端。
+     * @param pane 目标面板；为空时忽略。
+     */
+    void openDefaultLocalShell(TerminalPane *pane);
+
+    /** @brief 刷新欢迎页的最近连接与默认终端标记。 */
+    void refreshWelcomeWorkspace();
 
     /**
      * @brief 经当前标签页已连接的服务器，由本程序亲自建立下一层嵌套连接。
@@ -208,6 +257,9 @@ private:
 
     /** @brief 确保保险库已解锁，供连接已保存凭据和安全设置操作复用。 */
     bool ensureVaultUnlocked();
+
+    /** @brief 优先将当前欢迎标签转换为会话，title 为显示名；没有可用欢迎标签时返回新工作区。 */
+    TerminalWorkspace *workspaceForLaunch(const QString &title);
 
     /** @brief 创建一个拥有独立终端与文件管理器的新标签页，并统一连接状态信号。 */
     TerminalWorkspace *createWorkspaceTab(const QString &title);
@@ -603,6 +655,8 @@ private:
     int m_activeSidebarPage = 0;
     /** @brief 防止重复桥接 macOS NSWindow；false 时 showEvent 会继续安全重试。 */
     bool m_macWindowChromeConfigured = false;
+    /** @brief 首次配置向导是否已经排队，避免 show 后重复延迟弹出。 */
+    bool m_firstRunPromptScheduled = false;
 
     /** @brief 正在连接但尚未认证成功的面板与持久化主机 id。 */
     QHash<TerminalPane *, QString> m_pendingHistoryHosts;

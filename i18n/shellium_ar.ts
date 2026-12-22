@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>لغة الواجهة</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>لغة العرض</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>سمة التطبيق</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>اتّباع النظام</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>فاتح</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>داكن</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>مظهر الواجهة</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>الطرفية</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>خط أحادي المسافة</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>حجم الخط</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>الطرفية المحلية الافتراضية</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>مرحبًا بك في Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>إعداد مساحة العمل</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>اختر اللغة والمظهر والطرفية المحلية التي تريد تشغيلها افتراضيًا. يمكنك تغيير ذلك لاحقًا من الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>تخطي الآن</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>متابعة</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>جارٍ اكتشاف الطرفيات المحلية…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>تعذّر حفظ إعدادات التشغيل الأول: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">تعذّر التحقق من وجود تحديثات: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">اضغط + في شريط العنوان لفتح علامة تبويب طرفية جديدة، أو اتصل بخادم من قائمة المضيفين على اليسار.</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">تعذّر التبديل إلى اللغة المختارة؛ تحقق من اكتمال حزمة اللغة</translation>
     </message>
@@ -2088,6 +2159,18 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">الهدف المختار مغلق أو غير متصل بعد</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>تعذرت قراءة حالة التشغيل الأول: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>تعذر حفظ حالة التشغيل الأول: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>تعذر حفظ الطرفية المحلية الافتراضية: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>كثافة الشريط الجانبي</translation>
     </message>
@@ -2388,31 +2471,28 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation type="unfinished">متوقف</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">محلي %1
-← بعيد %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">محلي %1
-→ بعيد (عند طلب SOCKS)</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">محلي %1
-→ بعيد %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ To avoid overwriting existing credentials, Shellium does not create a new vault 
         <translation>%1 للتبديل · Enter للتبديل إلى المحدد · Esc للإغلاق</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 للتشغيل · Enter لتشغيل المحدد · Tab للتبديل بين كل المضيفين والمضيف الحالي · Esc للإغلاق</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>عدد الاتصالات الأخيرة</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>صفحة البدء</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">الإعدادات</translation>
     </message>
@@ -4233,6 +4329,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
         <translation type="unfinished">حجم الخط</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>الطرفية المحلية الافتراضية</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>يُستخدم عند فتح علامة تبويب طرفية محلية جديدة. إذا أُزيل هذا البرنامج لاحقًا، يعود Shellium إلى الصدفة التالية المتاحة.</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">ارتفاع السطر</translation>
     </message>
@@ -4311,6 +4415,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">بعد إدخال حرفين على الأقل، تُعرض الاقتراحات تلقائيًا من سجل أوامر المضيف الحالي؛ معطّل افتراضيًا.</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">تعذّر إلغاء قفل الخزنة: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>إزالة من الاتصالات الأخيرة</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>البدء</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>أعد الاتصال بمضيف حديث، أو ابدأ طرفية محلية مكتشفة، أو أنشئ اتصالًا جديدًا.</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>اتصال جديد</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>الاتصالات الأخيرة</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>لا توجد اتصالات حديثة بعد. اتصل بمضيف محفوظ وسيظهر هنا.</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>الطرفيات المحلية</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>جارٍ اكتشاف الطرفيات المحلية…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>لم يتم اكتشاف أي طرفية محلية.</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>افتراضي</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>تعيين كطرفية محلية افتراضية</translation>
     </message>
 </context>
 <context>

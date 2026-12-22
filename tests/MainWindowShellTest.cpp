@@ -1,3 +1,4 @@
+#include "app/FirstRunOnboarding.h"
 #include "app/MainWindow.h"
 #include "productivity/QuickCommandPopup.h"
 #include "i18n/LocalizationService.h"
@@ -13,7 +14,10 @@
 #include "terminal/TerminalWorkspace.h"
 #include "terminal/TerminalWorkspaceGroup.h"
 #include "ui/HostDistributionIcon.h"
+#include "ui/FirstRunConfigDialog.h"
 #include "ui/HostManagerWidget.h"
+#include "ui/WelcomeWorkspaceWidget.h"
+#include "ui/ToolTipPolicy.h"
 #include "ui/SettingsDialog.h"
 #include "ui/SettingsWidgets.h"
 #include "ui/SessionTabBar.h"
@@ -32,6 +36,7 @@
 #include <QStyleOptionViewItem>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QEvent>
 #include <QFile>
 #include <QFileDialog>
@@ -96,7 +101,7 @@ private slots:
     void terminalContextMenuFollowsInterfaceLanguage();
     void initTestCase();
     void startsWithBrandPlaceholderInsteadOfTerminal();
-    void newTabButtonOpensDefaultTerminal();
+    void newTabButtonOpensWelcomePage();
     void newTabButtonFollowsTheLastTab();
     void newTabButtonDoesNotFlashTheTabBar();
     void terminalSearchBarIsEmbeddedAndNavigatesMatches();
@@ -212,6 +217,24 @@ private slots:
 
     /** @brief 切换界面语言后，常驻菜单栏必须就地重译，切回来也要恢复。 */
     void languageChangeRetranslatesMenuBar();
+    /** @brief 欢迎页应展示最近仍存在的主机，并过滤已删除记录。 */
+    void welcomePageShowsRecentHostsAndFiltersMissingOnes();
+    /** @brief 欢迎页应提供新建连接入口，并在探测完成后列出本地终端分区。 */
+    void welcomePageOffersNewConnectionAndLocalTerminals();
+    /** @brief 验证全局悬停提示的圆角与深浅主题背景。 */
+    void globalToolTipUsesTheme();
+    /**
+     * @brief 同一主机的重复成功记录不得把更早但仍有效的其他主机挤出最近列表。
+     *
+     * 旧实现只预取 limit 的固定倍数，重复记录会占满窗口。
+     */
+    void recentHostsSurviveDuplicateHistoryPrefetch();
+    /**
+     * @brief 真实主窗口初始化后应能弹出首次向导，关闭后二次启动不得再出现。
+     */
+    void firstRunWizardClosesAndDoesNotReturnOnSecondLaunch();
+    /** @brief 首次配置保存失败时必须在对话框内给出可见原因，且 Continue 不得关闭窗口。 */
+    void firstRunDialogShowsVisibleSaveFailure();
 
 private:
     ApplicationDatabase *m_database = nullptr;
@@ -339,12 +362,93 @@ void MainWindowShellTest::startsWithBrandPlaceholderInsteadOfTerminal()
     auto *title = window.findChild<QLabel *>(QStringLiteral("WorkspacePlaceholderTitle"));
     QVERIFY(title != nullptr);
     QCOMPARE(title->text(), QStringLiteral("Shellium"));
-    auto *icon = window.findChild<QLabel *>(QStringLiteral("WorkspacePlaceholderIcon"));
-    QVERIFY2(icon != nullptr && !icon->pixmap().isNull(),
-             "空态页必须显示产品图标，而不是只有一行文字");
+    // 新版开始页以左对齐标题和启动链接取代居中图标。
+    QVERIFY(title->alignment().testFlag(Qt::AlignLeft));
+    QVERIFY(window.findChild<QLabel *>(QStringLiteral("WelcomeStartTitle")));
 }
 
-void MainWindowShellTest::newTabButtonOpensDefaultTerminal()
+/**
+ * @brief 用真实自绘提示浮窗验证应用级主题，避免仅检查样式表字符串而漏掉平台底色覆盖。
+ * 无参数和返回值。主题保存失败或未显示提示时由 Qt Test 报告失败。
+ *
+ * 同时覆盖欢迎页之外的侧栏导航按钮：它们的 setToolTip 经 Qt 的 ToolTip 事件走同一条路径。
+ */
+void MainWindowShellTest::globalToolTipUsesTheme()
+{
+    ToolTipPolicy policy(*qApp);
+    MainWindow window(m_database, m_vault);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *service = window.findChild<TerminalSettingsService *>();
+    QVERIFY(service);
+    auto settings = service->currentSettings();
+    for (const auto mode : {ThemeMode::Light, ThemeMode::Dark}) {
+        settings.themeMode = mode;
+        QString error;
+        QVERIFY2(service->save(settings, &error), qPrintable(error));
+        // 两次使用不同文本，确保 Qt 重新布局复用的提示标签。
+        const bool light = mode == ThemeMode::Light;
+        QToolTip::showText(QCursor::pos(), light ? QStringLiteral("192.0.2.10-运营2  ops@192.0.2.10") : QStringLiteral("Shellium  ·  SSH"), &window);
+        QTRY_VERIFY(QToolTip::isVisible());
+        QWidget *tip = nullptr;
+        QWidget *native = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            if (widget->isVisible() && widget->objectName() == QLatin1String("ShelliumToolTipBubble")) {
+                tip = widget;
+            } else if (widget->isVisible() && widget->objectName() == QLatin1String("qtooltip_label")) {
+                native = widget;
+            }
+        }
+        QVERIFY(tip);
+        // 原生提示窗口必须完全透明，用户只能看到自绘浮窗。
+        QVERIFY(native);
+        QCOMPARE(native->windowOpacity(), 0.0);
+        // 主窗口切换主题后也应维持 16px，以自绘文档和实际排版宽度为准。
+        const QFont actualFont = static_cast<ToolTipBubble *>(tip)->contentFont();
+        // 短文本无需换行，浮窗宽度至少应能容纳按 16px 度量的正文和两侧留白。
+        QFont expectedFont = actualFont;
+        expectedFont.setPixelSize(16);
+        const int textWidth = QFontMetrics(expectedFont).horizontalAdvance(QToolTip::text());
+        QVERIFY(tip->width() >= textWidth + 2 * ToolTipBubble::PaddingX);
+        QCOMPARE(actualFont.pixelSize(), 16);
+        const QImage image = tip->grab().toImage();
+        // 四角位于圆角之外，必须完全透明，不能露出矩形底色。
+        QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(image.pixelColor(image.width() - 1, image.height() - 1).alpha(), 0);
+        // 预乘透明通道反算 RGB 时可能出现一个色阶的舍入误差。
+        const QColor background = image.pixelColor(qRound(4 * image.devicePixelRatio()), image.height() / 2);
+        const QColor expected(light ? "#ffffff" : "#21283b");
+        QCOMPARE(background.alpha(), 230);
+        QVERIFY(qAbs(background.red() - expected.red()) <= 1);
+        QVERIFY(qAbs(background.green() - expected.green()) <= 1);
+        QVERIFY(qAbs(background.blue() - expected.blue()) <= 1);
+    }
+    QToolTip::hideText();
+
+    // 侧栏导航按钮：带 toolTip 的按钮收到 ToolTip 事件后，浮窗显示按钮文字。
+    QToolButton *navigationButton = nullptr;
+    for (auto *button : window.findChildren<QToolButton *>()) {
+        if (button->isVisible() && !button->toolTip().isEmpty()) {
+            navigationButton = button;
+            break;
+        }
+    }
+    QVERIFY(navigationButton);
+    QHelpEvent help(QEvent::ToolTip, navigationButton->rect().center(),
+                    navigationButton->mapToGlobal(navigationButton->rect().center()));
+    QApplication::sendEvent(navigationButton, &help);
+    QTRY_VERIFY(QToolTip::isVisible());
+    QCOMPARE(QToolTip::text(), navigationButton->toolTip());
+    bool bubbleVisible = false;
+    for (auto *widget : QApplication::topLevelWidgets()) {
+        bubbleVisible = bubbleVisible
+            || (widget->isVisible() && widget->objectName() == QLatin1String("ShelliumToolTipBubble"));
+    }
+    QVERIFY(bubbleVisible);
+    QToolTip::hideText();
+}
+
+void MainWindowShellTest::newTabButtonOpensWelcomePage()
 {
     MainWindow window(m_database, m_vault);
     window.show();
@@ -360,11 +464,25 @@ void MainWindowShellTest::newTabButtonOpensDefaultTerminal()
     QCOMPARE(tabs->count(), 1);
     QCOMPARE(tabBar->count(), 1);
     auto *stack = window.findChild<QStackedWidget *>(QStringLiteral("WorkspaceStack"));
-    QCOMPARE(stack->currentWidget(), tabs);
+    auto *welcome = window.findChild<WelcomeWorkspaceWidget *>();
+    QCOMPARE(stack->currentWidget(), welcome);
     auto *workspace = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
     QVERIFY(workspace != nullptr);
-    // 新标签必须真的启动当前平台默认交互式 Shell，而不是留下一个空面板。
+    // 点击加号只展示开始页；明确选择终端后才在同一标签启动进程。
+    QVERIFY(!workspace->activePane()->isConnected());
+    QTRY_VERIFY(!welcome->detectedLocalShells().isEmpty());
+    auto *link = welcome->findChildren<QPushButton *>(QRegularExpression(QStringLiteral("^WelcomeLocalShell_"))).value(0);
+    QVERIFY(link);
+    link->click();
+    QCOMPARE(tabs->count(), 1);
+    QCOMPARE(stack->currentWidget(), tabs);
     QTRY_VERIFY_WITH_TIMEOUT(workspace->activePane()->isConnected(), 8000);
+    // 切回原标签时必须恢复真实终端，不能被第二个欢迎页覆盖。
+    newTabButton->click();
+    QCOMPARE(stack->currentWidget(), welcome);
+    tabs->setCurrentIndex(0);
+    QCOMPARE(stack->currentWidget(), tabs);
+    QVERIFY(workspace->activePane()->isConnected());
 }
 
 void MainWindowShellTest::newTabButtonFollowsTheLastTab()
@@ -724,6 +842,16 @@ void MainWindowShellTest::searchActionOpensEmbeddedBarInsteadOfDialog()
     QVERIFY(pane->isSearchBarVisible());
 }
 
+/** @brief 为依赖真实终端的测试选择首个可用环境。window 是已显示的主窗口，探测超时按测试失败处理。 */
+static void launchFirstLocalTerminal(MainWindow &window)
+{
+    // 此用例依赖运行中的终端，需在开始页显式选择本地环境。
+    auto *welcomePage = window.findChild<WelcomeWorkspaceWidget *>();
+    QVERIFY(welcomePage);
+    QTRY_VERIFY(!welcomePage->detectedLocalShells().isEmpty());
+    emit welcomePage->localShellActivated(welcomePage->detectedLocalShells().first().id);
+}
+
 void MainWindowShellTest::draggingTerminalIntoSelectedTabCreatesWorkspace()
 {
     MainWindow window(m_database, m_vault);
@@ -736,7 +864,9 @@ void MainWindowShellTest::draggingTerminalIntoSelectedTabCreatesWorkspace()
     auto *newTabButton = window.findChild<QToolButton *>(QStringLiteral("TitleNewTabButton"));
     QVERIFY(tabs != nullptr && tabBar != nullptr && newTabButton != nullptr);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
 
     // 先选第一个标签作为接收目标，再把第二个标签拖入该页面内真正的 TerminalPane。
@@ -806,6 +936,7 @@ void MainWindowShellTest::draggingTerminalIntoSelectedTabCreatesWorkspace()
     QVERIFY(workspaceSidebar != nullptr && workspaceSidebar->isVisible());
 
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
     QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabBar->tabRect(0).center());
     QCOMPARE(tabs->currentWidget(), static_cast<QWidget *>(group));
@@ -825,6 +956,7 @@ void MainWindowShellTest::draggingTerminalIntoSelectedTabCreatesWorkspace()
     // 除了侧栏，既有工作空间中任一当前可见的终端页面也是合法接收区。再追加
     // 一个单终端并拖入活动成员的 TerminalPane，可防止未来只保留侧栏路径却破坏页面路径。
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
     QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabBar->tabRect(0).center());
     TerminalWorkspace *activeGroupMember = group->activeTerminal();
@@ -864,7 +996,9 @@ void MainWindowShellTest::droppingTerminalOnLowerHalfStacksWorkspaceVertically()
     auto *newTabButton = window.findChild<QToolButton *>(QStringLiteral("TitleNewTabButton"));
     QVERIFY(tabs != nullptr && tabBar != nullptr && newTabButton != nullptr);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
 
     QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabBar->tabRect(0).center());
@@ -1040,7 +1174,9 @@ void MainWindowShellTest::draggingWorkspaceMemberToTitleBarDetachesIt()
 
     // 先用拖拽把两个终端合并成工作空间，再开一个普通标签：[工作空间, 终端]。
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
     QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabBar->tabRect(0).center());
     auto *mergeTarget = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
@@ -1057,6 +1193,7 @@ void MainWindowShellTest::draggingWorkspaceMemberToTitleBarDetachesIt()
     QVERIFY(group != nullptr);
     QCOMPARE(group->terminals().size(), 2);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     QCOMPARE(tabs->count(), 2);
     QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabBar->tabRect(0).center());
     QCOMPARE(tabs->currentWidget(), static_cast<QWidget *>(group.data()));
@@ -1722,10 +1859,16 @@ void MainWindowShellTest::menuActionShortcutsFireFromMainWindow()
         QVERIFY2(!action->shortcut().isEmpty(), qPrintable(name));
         QSignalSpy triggered(action, &QAction::triggered);
         QTest::keySequence(&window, action->shortcut());
-        QVERIFY2(triggered.count() == 1, qPrintable(name + QStringLiteral(" 快捷键未触发")));
+        // 命令面板会弹出一层；offscreen 插件不能 grab 键盘，关闭后必须再激活主窗口，
+        // 否则紧接着的历史快捷键会落到已经关掉的弹出层上。
+        QTRY_VERIFY2(triggered.count() == 1, qPrintable(name + QStringLiteral(" 快捷键未触发")));
         while (QWidget *popup = QApplication::activePopupWidget()) {
             popup->close();
         }
+        while (QWidget *modal = QApplication::activeModalWidget()) {
+            modal->close();
+        }
+        window.activateWindow();
         QApplication::processEvents();
     }
 }
@@ -1751,6 +1894,7 @@ void MainWindowShellTest::quickSnippetAndHistoryShortcutsRunOnCurrentTerminal()
     auto *newTabButton = window.findChild<QToolButton *>(QStringLiteral("TitleNewTabButton"));
     QVERIFY(tabs != nullptr && newTabButton != nullptr);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     auto *workspace = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
     QVERIFY(workspace != nullptr);
     TerminalPane *pane = workspace->activePane();
@@ -2152,6 +2296,7 @@ void MainWindowShellTest::hostSearchShortcutSwitchesToHostsPageFromAnywhere()
              "远程文件管理不能再占用搜索主机的快捷键");
 
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     auto *workspace = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
     QVERIFY(workspace != nullptr);
     TerminalPane *pane = workspace->activePane();
@@ -2203,6 +2348,7 @@ void MainWindowShellTest::commandPaletteUsesQuickPopupAndTriggersAction()
     auto *newTabButton = window.findChild<QToolButton *>(QStringLiteral("TitleNewTabButton"));
     QVERIFY(tabs != nullptr && newTabButton != nullptr);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     auto *workspace = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
     QVERIFY(workspace != nullptr);
     TerminalPane *pane = workspace->activePane();
@@ -2692,6 +2838,7 @@ void MainWindowShellTest::duplicateMenuItemOpensASecondCopyOfTheTab()
     auto *newTabButton = window.findChild<QToolButton *>(QStringLiteral("TitleNewTabButton"));
     QVERIFY(tabs != nullptr && tabBar != nullptr && newTabButton != nullptr);
     QTest::mouseClick(newTabButton, Qt::LeftButton);
+    launchFirstLocalTerminal(window);
     auto *source = qobject_cast<TerminalWorkspace *>(tabs->widget(0));
     QVERIFY(source != nullptr);
     QTRY_VERIFY_WITH_TIMEOUT(source->activePane()->isConnected(), 8000);
@@ -2863,6 +3010,308 @@ void MainWindowShellTest::languageChangeRetranslatesMenuBar()
     QCOMPARE(sidebarTitle->text(), QStringLiteral("Port forwarding"));
 }
 
+/**
+ * @brief 欢迎页应展示最近仍存在的主机，并过滤已删除记录。
+ *
+ * 无参数、无返回值。使用独立内存数据库，避免污染套件级主机库。
+ */
+void MainWindowShellTest::welcomePageShowsRecentHostsAndFiltersMissingOnes()
+{
+    ApplicationDatabase database(ApplicationDatabase::inMemoryPath());
+    QString error;
+    QVERIFY2(database.initialize(&error), qPrintable(error));
+
+    HostRecord kept;
+    kept.id = QStringLiteral("recent-kept");
+    kept.kind = HostNodeKind::Host;
+    kept.name = QStringLiteral("kept-host");
+    kept.host = QStringLiteral("192.0.2.21");
+    kept.username = QStringLiteral("ops");
+    QVERIFY2(database.saveHost(kept, &error), qPrintable(error));
+
+    HostRecord removed = kept;
+    removed.id = QStringLiteral("recent-removed");
+    removed.name = QStringLiteral("removed-host");
+    removed.host = QStringLiteral("192.0.2.22");
+    QVERIFY2(database.saveHost(removed, &error), qPrintable(error));
+
+    ConnectionHistoryEntry failed;
+    failed.hostId = kept.id;
+    failed.connectedAt = QDateTime::currentDateTimeUtc().addSecs(-30);
+    failed.succeeded = false;
+    failed.error = QStringLiteral("timeout");
+    QVERIFY(database.appendConnectionHistory(failed, &error).has_value());
+
+    ConnectionHistoryEntry first = failed;
+    first.succeeded = true;
+    first.error.clear();
+    first.connectedAt = QDateTime::currentDateTimeUtc().addSecs(-20);
+    QVERIFY(database.appendConnectionHistory(first, &error).has_value());
+
+    ConnectionHistoryEntry duplicate = first;
+    duplicate.connectedAt = QDateTime::currentDateTimeUtc().addSecs(-10);
+    QVERIFY(database.appendConnectionHistory(duplicate, &error).has_value());
+
+    ConnectionHistoryEntry gone = first;
+    gone.hostId = removed.id;
+    gone.connectedAt = QDateTime::currentDateTimeUtc();
+    QVERIFY(database.appendConnectionHistory(gone, &error).has_value());
+    QVERIFY2(database.removeHost(removed.id, nullptr, &error), qPrintable(error));
+
+    const QList<HostRecord> recent =
+        WelcomeWorkspaceWidget::recentSavedHosts(&database, 8, &error);
+    QCOMPARE(recent.size(), 1);
+    QCOMPARE(recent.constFirst().id, kept.id);
+
+    CredentialVault vault(database);
+    MainWindow window(&database, &vault);
+    window.resize(1100, 760);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *card = window.findChild<QPushButton *>(QStringLiteral("WelcomeRecentHost_recent-kept"));
+    QVERIFY(card != nullptr);
+    // 在实际欢迎行上验证悬停动作，不允许子按钮误触发直接连接。
+    QVERIFY(card->toolTip().isEmpty());
+    auto *chain = card->findChild<QToolButton *>(QStringLiteral("WelcomeChain_recent-kept"));
+    auto *remove = card->findChild<QToolButton *>(QStringLiteral("WelcomeRemove_recent-kept"));
+    QVERIFY(chain && remove);
+    QVERIFY(chain->x() > 0 && chain->geometry().right() < remove->x());
+    QTest::mouseMove(card, QPoint(8, 10));
+    QTRY_VERIFY(remove->isVisible());
+    auto *welcome = window.findChild<WelcomeWorkspaceWidget *>();
+    QSignalSpy direct(welcome, &WelcomeWorkspaceWidget::recentHostActivated);
+    QSignalSpy viaChain(welcome, &WelcomeWorkspaceWidget::chainRequested);
+    // 自动取消跳板选择，不发起网络连接。
+    bool opened = false;
+    QTimer::singleShot(0, &window, [&opened]() {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            opened = dialog->objectName() == QStringLiteral("HostChainConnectDialog");
+            dialog->reject();
+        }
+    });
+    QTest::mouseClick(chain, Qt::LeftButton);
+    QVERIFY(opened);
+    QCOMPARE(viaChain.count(), 1);
+    QCOMPARE(direct.count(), 0);
+    // 移除同一主机所有旧记录的展示，但保留原始记录和已保存主机。失败重试不应恢复显示。
+    const int historySize = database.recentConnections(100).size();
+    remove->click();
+    QTRY_VERIFY(database.welcomeHosts(10, &error).isEmpty());
+    QCOMPARE(database.recentConnections(100).size(), historySize);
+    QVERIFY(database.findHost(kept.id).has_value());
+    QVERIFY(database.appendConnectionHistory(failed, &error).has_value());
+    QVERIFY(database.welcomeHosts(10, &error).isEmpty());
+    QVERIFY(database.appendConnectionHistory(first, &error).has_value());
+    QCOMPARE(database.welcomeHosts(10, &error).size(), 1);
+    QCOMPARE(direct.count(), 0);
+
+    // 直接调整开始页尺寸，避免主窗口与侧栏的最小宽度影响断点验证。
+    WelcomeWorkspaceWidget preview(&database);
+    preview.resize(950, 450);
+    preview.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&preview));
+    auto *start = preview.findChild<QLabel *>(QStringLiteral("WelcomeStartTitle"));
+    auto *recentTitle = preview.findChild<QLabel *>(QStringLiteral("WelcomeRecentTitle"));
+    auto *action = preview.findChild<QPushButton *>(QStringLiteral("WelcomeNewConnectionButton"));
+    QVERIFY(start && recentTitle && action);
+    QCOMPARE(start->y(), recentTitle->y());
+    QVERIFY(recentTitle->x() > start->x());
+    // 窄屏下保留一整行点击区域，不因分区方向变化而压扁链接。
+    preview.resize(480, 450);
+    QTRY_VERIFY(recentTitle->y() > action->y());
+    QVERIFY(action->height() >= 25);
+    QVERIFY(window.findChild<QPushButton *>(QStringLiteral("WelcomeRecentHost_recent-removed"))
+            == nullptr);
+}
+
+/**
+ * @brief 欢迎页应提供新建连接入口，并在探测完成后列出本地终端分区。
+ *
+ * 无参数、无返回值。探测在后台进行，因此用 QTRY 等待空态或卡片出现。
+ */
+void MainWindowShellTest::welcomePageOffersNewConnectionAndLocalTerminals()
+{
+    ApplicationDatabase database(ApplicationDatabase::inMemoryPath());
+    QString error;
+    QVERIFY2(database.initialize(&error), qPrintable(error));
+    CredentialVault vault(database);
+    MainWindow window(&database, &vault);
+    window.resize(1100, 760);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto *newConnection =
+        window.findChild<QPushButton *>(QStringLiteral("WelcomeNewConnectionButton"));
+    QVERIFY(newConnection != nullptr);
+    QVERIFY(newConnection->focusPolicy() != Qt::NoFocus);
+
+    auto *localTitle = window.findChild<QLabel *>(QStringLiteral("WelcomeLocalTitle"));
+    QVERIFY(localTitle != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        window.findChild<QLabel *>(QStringLiteral("WelcomeLocalEmpty"))->isVisible()
+            || !window.findChildren<QPushButton *>(QRegularExpression(QStringLiteral("WelcomeLocalShell_.*")))
+                    .isEmpty(),
+        8000);
+}
+
+/**
+ * @brief 重复成功历史不得挤掉更早但仍保存的主机。
+ *
+ * 无参数、无返回值。先写入主机 B 的成功记录，再写入超过旧固定预取窗口的主机 A 重复
+ * 记录；修复后 limit=8 仍应同时返回 A 与 B。
+ */
+void MainWindowShellTest::recentHostsSurviveDuplicateHistoryPrefetch()
+{
+    ApplicationDatabase database(ApplicationDatabase::inMemoryPath());
+    QString error;
+    QVERIFY2(database.initialize(&error), qPrintable(error));
+
+    HostRecord older;
+    older.id = QStringLiteral("recent-older");
+    older.kind = HostNodeKind::Host;
+    older.name = QStringLiteral("older-host");
+    older.host = QStringLiteral("192.0.2.31");
+    QVERIFY2(database.saveHost(older, &error), qPrintable(error));
+
+    HostRecord newer = older;
+    newer.id = QStringLiteral("recent-newer");
+    newer.name = QStringLiteral("newer-host");
+    newer.host = QStringLiteral("192.0.2.32");
+    QVERIFY2(database.saveHost(newer, &error), qPrintable(error));
+
+    ConnectionHistoryEntry olderSuccess;
+    olderSuccess.hostId = older.id;
+    olderSuccess.connectedAt = QDateTime::currentDateTimeUtc().addSecs(-120);
+    olderSuccess.succeeded = true;
+    QVERIFY(database.appendConnectionHistory(olderSuccess, &error).has_value());
+
+    // 旧实现预取 qMax(8 * 6, 24) = 48 条。写入 60 条更新的重复成功记录后，固定窗口里
+    // 只会看到 newer，older 会被挤掉。
+    for (int index = 0; index < 60; ++index) {
+        ConnectionHistoryEntry duplicate;
+        duplicate.hostId = newer.id;
+        duplicate.connectedAt = QDateTime::currentDateTimeUtc().addSecs(-60 + index);
+        duplicate.succeeded = true;
+        QVERIFY(database.appendConnectionHistory(duplicate, &error).has_value());
+    }
+
+    const QList<HostRecord> recent =
+        WelcomeWorkspaceWidget::recentSavedHosts(&database, 8, &error);
+    QCOMPARE(recent.size(), 2);
+    QCOMPARE(recent.at(0).id, newer.id);
+    QCOMPARE(recent.at(1).id, older.id);
+
+    // 追加十台不同主机，验证默认只显示十条，并且设置变化会立即影响已打开的欢迎页。
+    for (int i = 0; i < 10; ++i) {
+        HostRecord extra = older;
+        extra.id = QStringLiteral("limit-%1").arg(i);
+        extra.name = extra.id;
+        extra.host = QStringLiteral("192.0.2.%1").arg(100 + i);
+        QVERIFY2(database.saveHost(extra, &error), qPrintable(error));
+        olderSuccess.hostId = extra.id;
+        QVERIFY(database.appendConnectionHistory(olderSuccess, &error).has_value());
+    }
+    CredentialVault vault(database);
+    MainWindow window(&database, &vault);
+    auto *service = window.findChild<TerminalSettingsService *>();
+    QVERIFY(service);
+    const QRegularExpression rows(QStringLiteral("^WelcomeRecentHost_"));
+    QCOMPARE(window.findChildren<QPushButton *>(rows).size(), 10);
+    auto settings = service->currentSettings();
+    settings.recentConnectionLimit = 12;
+    QVERIFY2(service->save(settings, &error), qPrintable(error));
+    QCOMPARE(window.findChildren<QPushButton *>(rows).size(), 12);
+}
+
+/**
+ * @brief 真实主窗口走完首次向导关闭后，第二次启动不得再弹出。
+ *
+ * 无参数、无返回值。显式传入 testHarness=false，因为本套件平时不走 main()，也不会
+ * 自动调用 scheduleFirstRunConfiguration。模态 exec 期间用定时器点击“暂时跳过”。
+ */
+void MainWindowShellTest::firstRunWizardClosesAndDoesNotReturnOnSecondLaunch()
+{
+    ApplicationDatabase database(ApplicationDatabase::inMemoryPath());
+    QString error;
+    QVERIFY2(database.initialize(&error), qPrintable(error));
+    CredentialVault vault(database);
+
+    MainWindow window(&database, &vault);
+    window.resize(1100, 760);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(window.findChild<QWidget *>(QStringLiteral("WorkspacePlaceholder")) != nullptr);
+
+    bool sawDialog = false;
+    // 模态 exec 会挡住测试函数，必须用重复定时器在嵌套事件循环里等到对话框出现再点跳过。
+    // 只发一次 singleShot 的话，若对话框稍晚才创建，测试会卡在 exec 直到套件超时。
+    QTimer closer;
+    closer.setInterval(50);
+    QObject::connect(&closer, &QTimer::timeout, &window, [&window, &sawDialog, &closer]() {
+        auto *dialog = window.findChild<QDialog *>(QStringLiteral("FirstRunConfigDialog"));
+        if (dialog == nullptr) {
+            return;
+        }
+        sawDialog = true;
+        closer.stop();
+        auto *skip = dialog->findChild<QPushButton *>(QStringLiteral("FirstRunSkipButton"));
+        if (skip != nullptr) {
+            QTest::mouseClick(skip, Qt::LeftButton);
+        } else {
+            dialog->reject();
+        }
+    });
+    closer.start();
+    window.scheduleFirstRunConfiguration(false, false, false);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        database.setting(FirstRunOnboarding::completedSettingKey(), &error).has_value(), 5000);
+    closer.stop();
+    QVERIFY2(sawDialog, "首次启动没有弹出配置向导");
+    QVERIFY(window.findChild<QDialog *>(QStringLiteral("FirstRunConfigDialog")) == nullptr
+            || !window.findChild<QDialog *>(QStringLiteral("FirstRunConfigDialog"))->isVisible());
+
+    MainWindow second(&database, &vault);
+    second.resize(1100, 760);
+    second.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&second));
+    bool secondSawDialog = false;
+    QTimer::singleShot(120, qApp, [&second, &secondSawDialog]() {
+        auto *dialog = second.findChild<QDialog *>(QStringLiteral("FirstRunConfigDialog"));
+        if (dialog != nullptr && dialog->isVisible()) {
+            secondSawDialog = true;
+            dialog->reject();
+        }
+    });
+    second.scheduleFirstRunConfiguration(false, false, false);
+    QTest::qWait(300);
+    QVERIFY2(!secondSawDialog, "完成向导后二次启动仍弹出首次配置");
+}
+
+/**
+ * @brief 首次配置在设置服务无法写库时必须显示错误，并且 Continue 保持对话框打开。
+ *
+ * 无参数、无返回值。使用未绑定数据库的设置服务稳定复现保存失败，不依赖文件权限。
+ */
+void MainWindowShellTest::firstRunDialogShowsVisibleSaveFailure()
+{
+    TerminalSettingsService settings(nullptr);
+    FirstRunConfigDialog dialog(&settings, nullptr);
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+    auto *continueButton =
+        dialog.findChild<QPushButton *>(QStringLiteral("FirstRunContinueButton"));
+    auto *errorLabel = dialog.findChild<QLabel *>(QStringLiteral("FirstRunSaveErrorLabel"));
+    QVERIFY(continueButton != nullptr);
+    QVERIFY(errorLabel != nullptr);
+    QVERIFY(!errorLabel->isVisible());
+
+    QTest::mouseClick(continueButton, Qt::LeftButton);
+    QVERIFY(dialog.isVisible());
+    QVERIFY(errorLabel->isVisible());
+    QVERIFY(!errorLabel->text().trimmed().isEmpty());
+}
+
 QTEST_MAIN(MainWindowShellTest)
 
 #include "MainWindowShellTest.moc"
@@ -2879,7 +3328,11 @@ void MainWindowShellTest::sidebarPushButtonsShareTheNewHostButtonHeight()
     int checked = 0;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
         if (button->property("compactAction").toBool()
-            || button->property("segmentButton").toBool()) {
+            || button->property("segmentButton").toBool()
+            || button->property("welcomeAction").toBool()
+            || button->property("forwardingRuntimeAction").toBool()) {
+            // 端口转发启停按钮是固定 30×30 的图标按钮，sizeHint 会因零内边距小于 30；
+            // 欢迎页卡片则必须高于侧栏动作按钮才能放下两行文字。二者都不参加本断言。
             continue;
         }
         ++checked;

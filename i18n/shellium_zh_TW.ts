@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>介面語言</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>顯示語言</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>應用主題</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>跟隨系統</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>淺色</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>深色</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>介面外觀</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>終端</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>等寬字型</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>字號</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>預設本機終端</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>歡迎使用 Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>設定你的工作區</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>選擇語言、外觀，以及預設啟動的本機終端。之後可隨時在設定中變更。</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>暫時略過</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>繼續</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>正在偵測本機終端…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>無法儲存首次啟動設定：%1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1892,8 +1967,16 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation>命令已插入對應終端，按回車執行</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation>按標題欄的 + 新建終端標籤頁，或從左側主機列表連線伺服器。</translation>
+        <source>Could not read first-run state: %1</source>
+        <translation>無法讀取首次啟動狀態：%1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>無法儲存首次啟動狀態：%1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>無法儲存預設本機終端：%1</translation>
     </message>
     <message>
         <source>Search Terminal Output</source>
@@ -2388,32 +2471,28 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation>已停止</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation>本機 %1
-← 遠端 %2</translation>
+        <source>%1
+← %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation>本機 %1
-→ 遠端（按 SOCKS 請求）</translation>
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
+→ SSH %2; other destinations direct</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>+%1 more</source>
         <translation>另 %1 個</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ SSH %2; other destinations direct</source>
-        <translation>本機 %1
-→ SSH %2；其餘直連</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation>本機 %1
-→ 遠端 %2</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3449,8 +3528,16 @@ To avoid overwriting existing credentials, Shellium does not create a new vault 
         <translation>%1 切換 · Enter 切換到選取項 · Esc 關閉</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 執行 · Enter 執行選取項 · Tab 切換所有主機/目前主機 · Esc 關閉</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4112,6 +4199,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>最近連線數量</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>開始頁</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -4236,6 +4331,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
         <translation>字號</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>預設本機終端</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>新增本機終端分頁時使用。若該程式之後被解除安裝，Shellium 會改用下一個可用的 Shell。</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation>行高</translation>
     </message>
@@ -4314,6 +4417,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation>輸入至少兩個字元後，根據當前主機的命令歷史自動顯示候選；預設關閉。</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5846,6 +5957,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation>無法解鎖保險庫：%1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>從最近連線中移除</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>重新連接最近的主機、啟動已偵測到的本機終端，或建立新連線。</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>新增連線</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>最近連線</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>還沒有最近連線。連接到已儲存的主機後，它會出現在這裡。</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>本機終端</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>正在偵測本機終端…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>未偵測到本機終端。</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>設為預設本機終端</translation>
     </message>
 </context>
 <context>

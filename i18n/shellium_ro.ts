@@ -522,6 +522,81 @@ O execuți în terminalul curent?</translation>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>Limba interfeței</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>Limba de afișare</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>Tema aplicației</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>Urmează sistemul</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Luminoasă</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Întunecată</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>Aspectul interfeței</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Font monospațiat</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Dimensiunea fontului</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>Terminal local implicit</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>Bun venit în Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>Configurează spațiul de lucru</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>Alege limba, aspectul și terminalul local pornit implicit. Le poți schimba ulterior din Setări.</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>Omite deocamdată</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuă</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Se detectează terminalele locale…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>Nu s-au putut salva setările de primă pornire: %1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1768,10 +1843,6 @@ Confirmi că cheia s-a schimbat, înlocuiești vechea înregistrare din known_ho
         <translation type="unfinished">Nu s-a putut căuta actualizări: %1</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation type="unfinished">Apasă + în bara de titlu pentru a deschide o filă nouă de terminal sau conectează-te la un server din lista de gazde din stânga.</translation>
-    </message>
-    <message>
         <source>Could not switch to the selected language; check that the language pack is complete</source>
         <translation type="unfinished">Nu s-a putut comuta la limba selectată; verifică dacă pachetul de limbă este complet</translation>
     </message>
@@ -2088,6 +2159,18 @@ Confirmi că cheia s-a schimbat, înlocuiești vechea înregistrare din known_ho
         <translation type="unfinished">Ținta selectată este închisă sau nu este încă conectată</translation>
     </message>
     <message>
+        <source>Could not read first-run state: %1</source>
+        <translation>Nu s-a putut citi starea primei porniri: %1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>Nu s-a putut salva starea primei porniri: %1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>Nu s-a putut salva terminalul local implicit: %1</translation>
+    </message>
+    <message>
         <source>Sidebar density</source>
         <translation>Densitatea barei laterale</translation>
     </message>
@@ -2388,31 +2471,28 @@ Confirmi că cheia s-a schimbat, înlocuiești vechea înregistrare din known_ho
         <translation type="unfinished">Oprit</translation>
     </message>
     <message>
-        <source>Local %1
-← Remote %2</source>
-        <translation type="unfinished">Local %1
-← La distanță %2</translation>
-    </message>
-    <message>
-        <source>Local %1
-→ Remote (per SOCKS request)</source>
-        <translation type="unfinished">Local %1
-→ La distanță (la cerere SOCKS)</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
+        <source>%1
+← %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
+        <source>%1
+→ SOCKS (per request)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SSH %2; other destinations direct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Local %1
-→ Remote %2</source>
-        <translation type="unfinished">Local %1
-→ La distanță %2</translation>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -3448,8 +3528,16 @@ Pentru a nu suprascrie datele de autentificare existente, Shellium nu creează a
         <translation>%1 comutare · Enter comută la selecție · Esc închide</translation>
     </message>
     <message>
+        <source>%1 insert · Enter insert selected · Tab all/current host · Esc close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 run · Enter run selected · Tab all/current host · Esc close</source>
         <translation type="unfinished">%1 rulare · Enter rulează selecția · Tab toate gazdele/gazda curentă · Esc închide</translation>
+    </message>
+    <message>
+        <source>%1 insert · Enter insert selected · Esc close</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 run · Enter run selected · Esc close</source>
@@ -4109,6 +4197,14 @@ Acest algoritm este învechit; se recomandă actualizarea configurației SSH a s
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>Număr de conexiuni recente</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>Pagina de pornire</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished">Setări</translation>
     </message>
@@ -4233,6 +4329,14 @@ Acest algoritm este învechit; se recomandă actualizarea configurației SSH a s
         <translation type="unfinished">Dimensiunea fontului</translation>
     </message>
     <message>
+        <source>Default local terminal</source>
+        <translation>Terminal local implicit</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>Folosit când deschizi o filă nouă de terminal local. Dacă programul este dezinstalat ulterior, Shellium revine la următorul shell disponibil.</translation>
+    </message>
+    <message>
         <source>Line height</source>
         <translation type="unfinished">Înălțimea rândului</translation>
     </message>
@@ -4311,6 +4415,14 @@ Acest algoritm este învechit; se recomandă actualizarea configurației SSH a s
     <message>
         <source>After you type at least two characters, suggestions are shown automatically from the current host&apos;s command history; off by default.</source>
         <translation type="unfinished">După introducerea a cel puțin două caractere, sugestiile sunt afișate automat din istoricul comenzilor gazdei curente; dezactivat implicit.</translation>
+    </message>
+    <message>
+        <source>Quick command panels: insert only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>History minimum length</source>
@@ -5843,6 +5955,53 @@ Reconectare manuală…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation type="unfinished">Nu s-a putut debloca seiful: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>Elimină din conexiunile recente</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Începe</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>Reconectează o gazdă recentă, pornește un terminal local detectat sau creează o conexiune nouă.</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>Conexiune nouă</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>Conexiuni recente</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>Încă nu există conexiuni recente. Conectează-te la o gazdă salvată și va apărea aici.</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>Terminale locale</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>Se detectează terminalele locale…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>Nu a fost detectat niciun terminal local.</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Implicit</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>Setează ca terminal local implicit</translation>
     </message>
 </context>
 <context>

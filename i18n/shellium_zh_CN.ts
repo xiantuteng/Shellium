@@ -522,6 +522,81 @@ Run it in the current terminal?</source>
     </message>
 </context>
 <context>
+    <name>FirstRunConfigDialog</name>
+    <message>
+        <source>Interface language</source>
+        <translation>界面语言</translation>
+    </message>
+    <message>
+        <source>Display language</source>
+        <translation>显示语言</translation>
+    </message>
+    <message>
+        <source>App theme</source>
+        <translation>应用主题</translation>
+    </message>
+    <message>
+        <source>Follow System</source>
+        <translation>跟随系统</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>浅色</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>深色</translation>
+    </message>
+    <message>
+        <source>Interface appearance</source>
+        <translation>界面外观</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>终端</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>等宽字体</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>字号</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>默认本地终端</translation>
+    </message>
+    <message>
+        <source>Welcome to Shellium</source>
+        <translation>欢迎使用 Shellium</translation>
+    </message>
+    <message>
+        <source>Set up your workspace</source>
+        <translation>设置你的工作区</translation>
+    </message>
+    <message>
+        <source>Choose language, appearance, and the local terminal you want to start by default. You can change these later in Settings.</source>
+        <translation>选择语言、外观，以及默认启动的本地终端。之后可随时在设置中更改。</translation>
+    </message>
+    <message>
+        <source>Skip for now</source>
+        <translation>暂时跳过</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>正在检测本地终端…</translation>
+    </message>
+    <message>
+        <source>Could not save your first-run settings: %1</source>
+        <translation>无法保存首次启动设置：%1</translation>
+    </message>
+</context>
+<context>
     <name>HostChainConnectDialog</name>
     <message>
         <source>Connect via Host Chain</source>
@@ -1892,8 +1967,16 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
         <translation>命令已插入对应终端，按回车执行</translation>
     </message>
     <message>
-        <source>Press + in the title bar to open a new terminal tab, or connect to a server from the host list on the left.</source>
-        <translation>按标题栏的 + 新建终端标签页，或从左侧主机列表连接服务器。</translation>
+        <source>Could not read first-run state: %1</source>
+        <translation>无法读取首次启动状态：%1</translation>
+    </message>
+    <message>
+        <source>Could not save first-run state: %1</source>
+        <translation>无法保存首次启动状态：%1</translation>
+    </message>
+    <message>
+        <source>Could not save the default local terminal: %1</source>
+        <translation>无法保存默认本地终端：%1</translation>
     </message>
     <message>
         <source>Search Terminal Output</source>
@@ -2389,6 +2472,11 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
     </message>
     <message>
         <source>%1
+← %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1
 → SOCKS (per request)</source>
         <translation>%1
 → SOCKS（按请求）</translation>
@@ -2402,6 +2490,11 @@ Confirm the key has changed, replace the old record in known_hosts, and continue
 → SSH %2; other destinations direct</source>
         <translation>%1
 → SSH %2；其余直连</translation>
+    </message>
+    <message>
+        <source>%1
+→ %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -4108,6 +4201,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Recent connection count</source>
+        <translation>最近连接数量</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>开始页</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -4322,6 +4423,14 @@ This algorithm is obsolete; upgrading the server&apos;s SSH configuration is rec
     <message>
         <source>Quick command panels: insert only</source>
         <translation>快捷命令面板：仅插入</translation>
+    </message>
+    <message>
+        <source>Default local terminal</source>
+        <translation>默认本地终端</translation>
+    </message>
+    <message>
+        <source>Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.</source>
+        <translation>新建本地终端标签时使用。若该程序随后被卸载，Shellium 会回退到下一个可用的 Shell。</translation>
     </message>
     <message>
         <source>When on, choosing a command from the snippet or history panel only pastes it into the terminal instead of running it. The edit and run icons shown on hover work either way.</source>
@@ -5850,6 +5959,53 @@ Reconnecting manually…<byte value="xd"/>
     <message>
         <source>Could not unlock the vault: %1</source>
         <translation>无法解锁保险库：%1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeWorkspaceWidget</name>
+    <message>
+        <source>Remove from recent connections</source>
+        <translation>从最近连接中移除</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>开始</translation>
+    </message>
+    <message>
+        <source>Reconnect a recent host, start a detected local terminal, or create a new connection.</source>
+        <translation>重新连接最近的主机、启动已检测到的本地终端，或新建连接。</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation>新建连接</translation>
+    </message>
+    <message>
+        <source>Recent connections</source>
+        <translation>最近连接</translation>
+    </message>
+    <message>
+        <source>No recent connections yet. Connect to a saved host and it will appear here.</source>
+        <translation>还没有最近连接。连接到已保存的主机后，它会出现在这里。</translation>
+    </message>
+    <message>
+        <source>Local terminals</source>
+        <translation>本地终端</translation>
+    </message>
+    <message>
+        <source>Detecting local terminals…</source>
+        <translation>正在检测本地终端…</translation>
+    </message>
+    <message>
+        <source>No local terminals were detected.</source>
+        <translation>未检测到本地终端。</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>Set as default local terminal</source>
+        <translation>设为默认本地终端</translation>
     </message>
 </context>
 <context>

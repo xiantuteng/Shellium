@@ -8,6 +8,7 @@
 #include "i18n/Retranslate.h"
 #include "settings/BundledFonts.h"
 #include "settings/TerminalSettings.h"
+#include "terminal/LocalShellProfile.h"
 #include "security/Vault.h"
 #include "ui/OpenSourceLicensesDialog.h"
 #include "ui/SettingsWidgets.h"
@@ -114,6 +115,8 @@ SettingsDialog::SettingsDialog(TerminalSettingsService *service,
     , m_sidebarDensitySelector(new SegmentedControl(this))
     , m_sidebarDoubleClickPromptToggle(new ToggleSwitch(this))
     , m_fontCombo(new QComboBox(this))
+    , m_localShellCombo(new QComboBox(this))
+    , m_recentLimitSpin(new QSpinBox(this))
     , m_fontSizeSpin(new QSpinBox(this))
     , m_lineHeightSpin(new QSpinBox(this))
     , m_letterSpacingSpin(new QDoubleSpinBox(this))
@@ -137,6 +140,7 @@ SettingsDialog::SettingsDialog(TerminalSettingsService *service,
 {
     Q_ASSERT(m_service != nullptr);
     UiIcons::modernizePopup(m_fontCombo);
+    UiIcons::modernizePopup(m_localShellCombo);
     setObjectName(QStringLiteral("SettingsDialog"));
     setWindowTitle(tr("Settings"));
     resize(880, 660);
@@ -164,6 +168,8 @@ void SettingsDialog::parkUnplacedControls()
         m_sidebarDensitySelector,
         m_sidebarDoubleClickPromptToggle,
         m_fontCombo,
+        m_localShellCombo,
+        m_recentLimitSpin,
         m_fontSizeSpin,
         m_lineHeightSpin,
         m_letterSpacingSpin,
@@ -291,6 +297,10 @@ void SettingsDialog::ensureContentBuilt()
             this, [this](int) { persistChanges(); });
     connect(m_fontCombo, &QComboBox::currentTextChanged,
             this, [this](const QString &) { persistChanges(); });
+    connect(m_localShellCombo, &QComboBox::currentIndexChanged,
+            this, [this](int) { persistChanges(); });
+    // 统一走设置服务的事务和变更通知，让当前欢迎页也立即更新。
+    connect(m_recentLimitSpin, &QSpinBox::valueChanged, this, [this](int) { persistChanges(); });
     connect(m_fontSizeSpin, &QSpinBox::valueChanged, this, [this](int) { persistChanges(); });
     connect(m_lineHeightSpin, &QSpinBox::valueChanged, this, [this](int) { persistChanges(); });
     connect(m_letterSpacingSpin, &QDoubleSpinBox::valueChanged,
@@ -500,6 +510,24 @@ void SettingsDialog::populateFontCombo()
     }
 }
 
+void SettingsDialog::populateLocalShellCombo()
+{
+    const QString previousId = m_localShellCombo->currentData().toString();
+    m_localShellCombo->clear();
+    LocalShellDetectOptions options = LocalShellCatalog::defaultOptions();
+    // 设置窗口在 GUI 线程打开，wsl.exe 一旦超时会把整个对话框卡住；发行版改走注册表。
+    // detect() 会按这里改完后的最终开关构造回调，不能依赖 defaultOptions() 当时的默认 true。
+    options.allowWslProcessQuery = false;
+    const QList<LocalShellProfile> profiles = LocalShellCatalog::detect(options);
+    for (const LocalShellProfile &profile : profiles) {
+        m_localShellCombo->addItem(profile.displayName, profile.id);
+    }
+    const int restored = m_localShellCombo->findData(previousId);
+    if (restored >= 0) {
+        m_localShellCombo->setCurrentIndex(restored);
+    }
+}
+
 QWidget *SettingsDialog::buildAppearancePage()
 {
     auto *page = new QWidget(m_pages);
@@ -683,9 +711,25 @@ QWidget *SettingsDialog::buildTerminalPage()
     auto *fontCard = new SettingsCard([this] { return tr("Font"); }, page);
     fontCard->addRow([this] { return tr("Monospace font"); }, m_fontCombo);
     fontCard->addRow([this] { return tr("Font size"); }, new SettingsStepper(m_fontSizeSpin, fontCard));
+    m_localShellCombo->setObjectName(QStringLiteral("defaultLocalShellCombo"));
+    m_localShellCombo->setMinimumWidth(260);
+    populateLocalShellCombo();
+    fontCard->addRow([this] { return tr("Default local terminal"); },
+                     m_localShellCombo,
+                     [this] {
+                         return tr("Used when you open a new local terminal tab. If that program is later uninstalled, Shellium falls back to the next available shell.");
+                     });
     fontCard->addRow([this] { return tr("Line height"); }, new SettingsStepper(m_lineHeightSpin, fontCard));
     fontCard->addRow([this] { return tr("Letter spacing"); }, new SettingsStepper(m_letterSpacingSpin, fontCard));
     layout->addWidget(fontCard);
+
+    // 独立的开始页选项，避免与终端字体设置混淆。
+    auto *welcomeCard = new SettingsCard([this] { return tr("Start page"); }, page);
+    m_recentLimitSpin->setObjectName(QStringLiteral("recentConnectionLimitSpin"));
+    m_recentLimitSpin->setRange(1, 50);
+    welcomeCard->addRow([this] { return tr("Recent connection count"); },
+                        new SettingsStepper(m_recentLimitSpin, welcomeCard));
+    layout->addWidget(welcomeCard);
 
     m_cursorShapeSelector->setObjectName(QStringLiteral("cursorShapeSelector"));
     m_cursorShapeSelector->addSegment([this] { return tr("Block"); }, static_cast<int>(TerminalCursorShape::Block));
@@ -1413,6 +1457,8 @@ TerminalSettings SettingsDialog::editedSettings() const
         }
     }
     settings.fontFamily = m_fontCombo->currentData().toString();
+    settings.defaultLocalShellId = m_localShellCombo->currentData().toString();
+    settings.recentConnectionLimit = m_recentLimitSpin->value();
     settings.fontPointSize = m_fontSizeSpin->value();
     settings.lineHeightPercent = m_lineHeightSpin->value();
     settings.letterSpacing = m_letterSpacingSpin->value();
@@ -1565,6 +1611,12 @@ void SettingsDialog::populateControls(const TerminalSettings &settings)
         fontIndex = m_fontCombo->count() - 1;
     }
     m_fontCombo->setCurrentIndex(std::max(fontIndex, 0));
+    if (m_localShellCombo->count() == 0) {
+        populateLocalShellCombo();
+    }
+    const int shellIndex = m_localShellCombo->findData(normalized.defaultLocalShellId);
+    m_localShellCombo->setCurrentIndex(shellIndex >= 0 ? shellIndex : 0);
+    m_recentLimitSpin->setValue(normalized.recentConnectionLimit);
     m_fontSizeSpin->setValue(normalized.fontPointSize);
     m_lineHeightSpin->setValue(normalized.lineHeightPercent);
     m_letterSpacingSpin->setValue(normalized.letterSpacing);
